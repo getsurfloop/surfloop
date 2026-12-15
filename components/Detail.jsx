@@ -11,6 +11,7 @@ export default function Detail({ it }){
   const router = useRouter();
   const [pic, setPic] = useState(0);
   const [big, setBig] = useState(false);
+  const photos = it.photos || [];
   useEffect(() => {
     if (!big) return;
     const k = e => { if (e.key === "Escape") setBig(false); if (e.key === "ArrowRight") setPic(p => (p + 1) % photos.length); if (e.key === "ArrowLeft") setPic(p => (p - 1 + photos.length) % photos.length); };
@@ -21,7 +22,6 @@ export default function Detail({ it }){
   const [err, setErr] = useState("");
   const [price, setPrice] = useState(String(it.preco));
   const mine = user && it.user_id === user.id;
-  const photos = it.photos || [];
 
   async function message(){
     if (it.example) return setErr(t("Este é um anúncio de exemplo. Os anúncios reais têm chat com o vendedor."));
