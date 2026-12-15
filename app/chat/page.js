@@ -5,7 +5,7 @@ import { useApp } from "@/components/Providers";
 import NeedLogin from "@/components/NeedLogin";
 
 export default function Page(){
-  const { sb, user, ready, unread } = useApp();
+  const { sb, user, ready, unread, t } = useApp();
   const [list, setList] = useState(null);
   useEffect(() => {
     if (!user) return;
@@ -21,15 +21,15 @@ export default function Page(){
   }, [sb, user, unread]);
   if (ready && !user) return <NeedLogin title="Chat" text="Fala com quem vende ou com quem quer comprar o teu material." next="/chat" />;
   return (
-    <div className="page"><h2>Chat</h2>
+    <div className="page"><h2>{t("Chat")}</h2>
       <div className="list">
-        {list === null ? <p className="hint">A carregar…</p> : list.length ? list.map(c => (
+        {list === null ? <p className="hint">{t("A carregar…")}</p> : list.length ? list.map(c => (
           <Link key={c.id} className="row-item" href={`/chat/${c.id}`}>
             <div className="avatar">{c.other[0]?.toUpperCase()}</div>
-            <span className="grow"><strong>{c.other}</strong><small>{c.selling ? "Quer comprar: " : "Vende: "}{c.listings?.titulo || "Anúncio apagado"}</small></span>
+            <span className="grow"><strong>{t(c.other)}</strong><small>{t(c.selling ? "Quer comprar: " : "Vende: ")}{c.listings?.titulo || t("Anúncio apagado")}</small></span>
             {c.unread > 0 && <span className="badge">{c.unread}</span>}
           </Link>
-        )) : <div className="empty-state">Ainda não tens conversas. Abre um anúncio e toca em "Enviar mensagem".</div>}
+        )) : <div className="empty-state">{t("Ainda não tens conversas. Abre um anúncio e toca em \"Enviar mensagem\".")}</div>}
       </div>
     </div>
   );

@@ -1,12 +1,13 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { tr, nAdsL, usedForL, locale } from "@/lib/i18n";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-export default function Providers({ children }){
+export default function Providers({ children, initialLang = "pt" }){
   const sb = supabase();
   const router = useRouter();
   const [user, setUser] = useState(null);
@@ -14,6 +15,17 @@ export default function Providers({ children }){
   const [profile, setProfile] = useState(null);
   const [favs, setFavs] = useState(() => new Set());
   const [unread, setUnread] = useState(0);
+  const [lang, setLangState] = useState(initialLang);
+  const setLang = useCallback(l => {
+    setLangState(l);
+    document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
+    document.documentElement.lang = l === "en" ? "en" : "pt-PT";
+    router.refresh();
+  }, [router]);
+  const t = useMemo(() => tr(lang), [lang]);
+  const nAds = useCallback(n => nAdsL(n, lang), [lang]);
+  const usedFor = useCallback(n => usedForL(n, lang), [lang]);
+  const loc = locale(lang);
 
   useEffect(() => {
     if (!sb) return;
@@ -57,5 +69,5 @@ export default function Providers({ children }){
 
   const name = profile?.name || user?.user_metadata?.name || (user?.email || "").split("@")[0];
 
-  return <Ctx.Provider value={{ sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, setLang, t, nAds, usedFor, loc, sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread }}>{children}</Ctx.Provider>;
 }

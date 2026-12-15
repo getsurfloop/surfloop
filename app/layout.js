@@ -2,8 +2,9 @@ import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import Providers from "@/components/Providers";
 import Header, { TabBar } from "@/components/Header";
-import Logo from "@/components/Logo";
 import SWRegister from "@/components/SWRegister";
+import Footer from "@/components/Footer";
+import { cookies } from "next/headers";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
@@ -18,19 +19,20 @@ export const metadata = {
 };
 export const viewport = { themeColor: "#04111B", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }){
+export default async function RootLayout({ children }){
+  const lang = (await cookies()).get("lang")?.value === "en" ? "en" : "pt";
   return (
-    <html lang="pt-PT">
+    <html lang={lang === "en" ? "en" : "pt-PT"}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <Providers>
+        <Providers initialLang={lang}>
           <Header />
           {children}
-          <footer><div className="wrap"><Logo mark={false} /><p>Material de surf em segunda mão, de praia em praia. Sem comissões: combinas o pagamento e a entrega diretamente com quem vende.</p></div></footer>
+          <Footer />
           <TabBar />
         </Providers>
         <SWRegister />

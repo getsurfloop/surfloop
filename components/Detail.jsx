@@ -7,7 +7,7 @@ import { Price, FavButton } from "./Card";
 import { useApp } from "./Providers";
 
 export default function Detail({ it }){
-  const { sb, user, requireLogin } = useApp();
+  const { sb, user, requireLogin, t, usedFor } = useApp();
   const router = useRouter();
   const [pic, setPic] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -17,13 +17,13 @@ export default function Detail({ it }){
   const photos = it.photos || [];
 
   async function message(){
-    if (it.example) return setErr("Este é um anúncio de exemplo. Os anúncios reais têm chat com o vendedor.");
+    if (it.example) return setErr(t("Este é um anúncio de exemplo. Os anúncios reais têm chat com o vendedor."));
     if (!requireLogin(`/anuncio/${it.id}`)) return;
     setBusy(true); setErr("");
     let { data: conv } = await sb.from("conversations").select("id").eq("listing_id", it.id).eq("buyer_id", user.id).maybeSingle();
     if (!conv) {
       const r = await sb.from("conversations").insert({ listing_id: it.id, seller_id: it.user_id }).select("id").single();
-      if (r.error) { setBusy(false); return setErr("Não foi possível abrir a conversa. Tenta outra vez."); }
+      if (r.error) { setBusy(false); return setErr(t("Não foi possível abrir a conversa. Tenta outra vez.")); }
       conv = r.data;
     }
     router.push(`/chat/${conv.id}`);
@@ -37,26 +37,26 @@ export default function Detail({ it }){
     setBusy(true); setErr("");
     const { error } = await sb.from("listings").update(patch).eq("id", it.id);
     setBusy(false);
-    if (error) return setErr("Não foi possível guardar. " + error.message);
+    if (error) return setErr(t("Não foi possível guardar. ") + error.message);
     router.refresh();
   }
   async function remove(){
-    if (!window.confirm("Apagar este anúncio? Não dá para desfazer.")) return;
+    if (!window.confirm(t("Apagar este anúncio? Não dá para desfazer."))) return;
     setBusy(true);
     const paths = photos.map(u => u.split("/photos/")[1]).filter(Boolean);
     if (paths.length) await sb.storage.from("photos").remove(paths);
     const { error } = await sb.from("listings").delete().eq("id", it.id);
-    if (error) { setBusy(false); return setErr("Não foi possível apagar."); }
+    if (error) { setBusy(false); return setErr(t("Não foi possível apagar.")); }
     router.push("/menu"); router.refresh();
   }
 
   return (
     <div className="detail">
-      <Link className="back" href="/">‹ Voltar aos anúncios</Link>
+      <Link className="back" href="/">{t("‹ Voltar aos anúncios")}</Link>
       <div className="top">
-        <div><h1>{it.titulo}</h1><span className="price"><Price it={it} /></span>{it.status === "vendido" && <span className="tag" style={{ position: "static", marginLeft: 10 }}>Vendido</span>}</div>
+        <div><h1>{it.titulo}</h1><span className="price"><Price it={it} /></span>{it.status === "vendido" && <span className="tag" style={{ position: "static", marginLeft: 10 }}>{t("Vendido")}</span>}</div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" className="icon-btn" onClick={share} aria-label="Partilhar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+          <button type="button" className="icon-btn" onClick={share} aria-label={t("Partilhar")}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
           <FavButton it={it} className="fav detail-fav" />
         </div>
       </div>
@@ -64,32 +64,32 @@ export default function Detail({ it }){
         <div className={"main" + (photos.length ? "" : " noimg")}>{photos.length ? <img src={photos[pic]} alt={it.titulo} /> : <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: art(it) }} />}</div>
         {photos.length > 1 && <div className="thumbs">{photos.map((p, i) => <button key={p} type="button" aria-pressed={i === pic} onClick={() => setPic(i)}><img src={p} alt="" /></button>)}</div>}
       </div>
-      {it.example && <p className="note">Este é um anúncio de exemplo, para mostrar como o Surfloop funciona.</p>}
+      {it.example && <p className="note">{t("Este é um anúncio de exemplo, para mostrar como o Surfloop funciona.")}</p>}
       {it.desc && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{it.desc}</p>}
-      <dl className="specs">{attrPairs(it).map(([k, v]) => <div key={k + v}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl className="specs">{attrPairs(it).map(([k, v]) => <div key={k + v}><dt>{t(k)}</dt><dd>{v === it.marca || v === it.modelo ? v : String(v).startsWith("Usado, ") ? usedFor(it.anos) : String(v).split(" + ").map(t).join(" + ")}</dd></div>)}</dl>
       {!mine && (
         <div className="seller">
           <div className="avatar">{(it.vendedor || "?")[0].toUpperCase()}</div>
-          <div><strong>{it.vendedor || "Vendedor"}</strong><br /><span className="hint">Vende em {it.zona}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span></div>
-          <button className="btn btn-sea" style={{ marginLeft: "auto" }} onClick={message} disabled={busy}>Enviar mensagem</button>
+          <div><strong>{it.vendedor || t("Vendedor")}</strong><br /><span className="hint">{t("Vende em")} {it.zona}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span></div>
+          <button className="btn btn-sea" style={{ marginLeft: "auto" }} onClick={message} disabled={busy}>{t("Enviar mensagem")}</button>
         </div>
       )}
       {mine && (
         <div className="profile" style={{ flexDirection: "column", alignItems: "stretch" }}>
-          <strong>O teu anúncio</strong>
+          <strong>{t("O teu anúncio")}</strong>
           <div className="mine-actions" style={{ alignItems: "end" }}>
-            <label className="field" style={{ textTransform: "none", letterSpacing: 0 }}>Preço (€)<input type="number" min="1" value={price} onChange={e => setPrice(e.target.value)} style={{ width: 120 }} /></label>
-            <button className="btn btn-sea" disabled={busy || !(+price > 0) || +price === it.preco} onClick={() => update({ preco: +price })}>Mudar preço</button>
-            <Link className="btn btn-ghost" href={`/anunciar?edit=${it.id}`}>Editar</Link>
-            {it.status === "ativo" ? <button className="btn btn-ghost" disabled={busy} onClick={() => update({ status: "vendido" })}>Marcar como vendido</button>
-              : <button className="btn btn-ghost" disabled={busy} onClick={() => update({ status: "ativo" })}>Voltar a pôr à venda</button>}
-            <button className="btn btn-ghost" disabled={busy} onClick={remove}>Apagar</button>
+            <label className="field" style={{ textTransform: "none", letterSpacing: 0 }}>{t("Preço (€)")}<input type="number" min="1" value={price} onChange={e => setPrice(e.target.value)} style={{ width: 120 }} /></label>
+            <button className="btn btn-sea" disabled={busy || !(+price > 0) || +price === it.preco} onClick={() => update({ preco: +price })}>{t("Mudar preço")}</button>
+            <Link className="btn btn-ghost" href={`/anunciar?edit=${it.id}`}>{t("Editar")}</Link>
+            {it.status === "ativo" ? <button className="btn btn-ghost" disabled={busy} onClick={() => update({ status: "vendido" })}>{t("Marcar como vendido")}</button>
+              : <button className="btn btn-ghost" disabled={busy} onClick={() => update({ status: "ativo" })}>{t("Voltar a pôr à venda")}</button>}
+            <button className="btn btn-ghost" disabled={busy} onClick={remove}>{t("Apagar")}</button>
           </div>
-          <span className="hint">Se baixares o preço, o anúncio mostra "Baixou x%" e aparece primeiro em "Baixaram mais primeiro".</span>
+          <span className="hint">{t("Se baixares o preço, o anúncio mostra \"Baixou x%\" e aparece primeiro em \"Baixaram mais primeiro\".")}</span>
         </div>
       )}
       <p className="err">{err}</p>
-      <p className="hint">Dica de segurança: vê o material ao vivo antes de pagar e desconfia de quem pede pagamentos adiantados por transferência.</p>
+      <p className="hint">{t("Dica de segurança: vê o material ao vivo antes de pagar e desconfia de quem pede pagamentos adiantados por transferência.")}</p>
     </div>
   );
 }

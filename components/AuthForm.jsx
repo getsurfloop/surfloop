@@ -11,7 +11,7 @@ const ERR = {
 const tr = m => ERR[m] || (/Password should be/.test(m) ? "A palavra-passe tem de ter pelo menos 6 caracteres." : m);
 
 export default function AuthForm(){
-  const { sb } = useApp();
+  const { sb, t } = useApp();
   const router = useRouter();
   const p = useSearchParams();
   const next = p.get("next") && p.get("next").startsWith("/") ? p.get("next") : "/";
@@ -21,7 +21,7 @@ export default function AuthForm(){
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const set = o => setF(x => ({ ...x, ...o }));
-  if (!sb) return <div className="authbox"><p className="note">O site ainda não está ligado à base de dados.</p></div>;
+  if (!sb) return <div className="authbox"><p className="note">{t("O site ainda não está ligado à base de dados.")}</p></div>;
 
   async function submit(e){
     e.preventDefault(); setErr(""); setOk("");
@@ -56,23 +56,23 @@ export default function AuthForm(){
   return (
     <div className="authbox">
       <form className="dlg" style={{ padding: 0 }} onSubmit={submit} noValidate>
-        <h2>{mode === "login" ? "Entrar" : "Criar conta"}</h2>
-        {next !== "/" && <p className="note">Para continuar, entra ou cria conta. É grátis.</p>}
+        <h2>{t(mode === "login" ? "Entrar" : "Criar conta")}</h2>
+        {next !== "/" && <p className="note">{t("Para continuar, entra ou cria conta. É grátis.")}</p>}
         <div className="seg" role="group">
-          <button type="button" className="chip" aria-pressed={mode === "login"} onClick={() => setMode("login")}>Entrar</button>
-          <button type="button" className="chip" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>Criar conta</button>
+          <button type="button" className="chip" aria-pressed={mode === "login"} onClick={() => setMode("login")}>{t("Entrar")}</button>
+          <button type="button" className="chip" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>{t("Criar conta")}</button>
         </div>
         {process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true" && <>
-          <div className="social"><button type="button" className="btn btn-ghost" onClick={google}>Continuar com Google</button></div>
-          <div className="or"><span>ou com email</span></div>
+          <div className="social"><button type="button" className="btn btn-ghost" onClick={google}>{t("Continuar com Google")}</button></div>
+          <div className="or"><span>{t("ou com email")}</span></div>
         </>}
-        {mode === "signup" && <label className="field">Nome<input type="text" autoComplete="name" value={f.nome} onChange={e => set({ nome: e.target.value })} /></label>}
-        <label className="field">Email<input type="email" autoComplete="email" value={f.email} onChange={e => set({ email: e.target.value })} /></label>
-        <label className="field">Palavra-passe<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={e => set({ pass: e.target.value })} /></label>
-        <p className="err">{err}</p>
-        {ok && <p className="okmsg">{ok}</p>}
-        <button type="submit" className="btn btn-sea" disabled={busy}>{busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar conta"}</button>
-        {mode === "login" && <button type="button" className="linkbtn" onClick={forgot}>Esqueci-me da palavra-passe</button>}
+        {mode === "signup" && <label className="field">{t("Nome")}<input type="text" autoComplete="name" value={f.nome} onChange={e => set({ nome: e.target.value })} /></label>}
+        <label className="field">{t("Email")}<input type="email" autoComplete="email" value={f.email} onChange={e => set({ email: e.target.value })} /></label>
+        <label className="field">{t("Palavra-passe")}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={e => set({ pass: e.target.value })} /></label>
+        <p className="err">{t(err)}</p>
+        {ok && <p className="okmsg">{t(ok)}</p>}
+        <button type="submit" className="btn btn-sea" disabled={busy}>{t(busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar conta")}</button>
+        {mode === "login" && <button type="button" className="linkbtn" onClick={forgot}>{t("Esqueci-me da palavra-passe")}</button>}
       </form>
     </div>
   );

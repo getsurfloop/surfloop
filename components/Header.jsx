@@ -9,16 +9,20 @@ const isOn = (p, h) => h === "/" ? p === "/" : p.startsWith(h);
 
 export default function Header(){
   const p = usePathname();
-  const { user, name, unread } = useApp();
+  const { user, name, unread, t, lang, setLang } = useApp();
   return (
     <header>
       <div className="bar">
         <Logo />
-        <nav className="hnav" aria-label="Secções">
-          {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}>{l}{h === "/chat" && unread > 0 && <> <span className="badge">{unread}</span></>}</Link>)}
+        <nav className="hnav" aria-label={t("Secções")}>
+          {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}>{t(l)}{h === "/chat" && unread > 0 && <> <span className="badge">{unread}</span></>}</Link>)}
         </nav>
-        <Link className="btn btn-sea" id="openForm" href="/anunciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Anunciar</span></Link>
-        <Link className="btn btn-ghost" id="hdrLogin" href={user ? "/menu" : "/entrar"}>{user ? (name || "Conta").split(" ")[0] : "Entrar"}</Link>
+        <div className="lang" role="group" aria-label={t("Língua")}>
+          <button type="button" aria-pressed={lang === "pt"} onClick={() => setLang("pt")}>PT</button>
+          <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+        </div>
+        <Link className="btn btn-sea" id="openForm" href="/anunciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{t("Anunciar")}</span></Link>
+        <Link className="btn btn-ghost" id="hdrLogin" href={user ? "/menu" : "/entrar"}>{user ? (name || t("Conta")).split(" ")[0] : t("Entrar")}</Link>
       </div>
     </header>
   );
@@ -33,10 +37,10 @@ const TABS = [
 ];
 export function TabBar(){
   const p = usePathname();
-  const { unread } = useApp();
+  const { unread, t } = useApp();
   return (
-    <nav className="tabbar" aria-label="Navegação principal">
-      {TABS.map(([h, l, ic]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg><span>{l}{h === "/chat" && unread > 0 ? ` (${unread})` : ""}</span></Link>)}
+    <nav className="tabbar" aria-label={t("Navegação principal")}>
+      {TABS.map(([h, l, ic]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg><span>{t(l)}{h === "/chat" && unread > 0 ? ` (${unread})` : ""}</span></Link>)}
     </nav>
   );
 }

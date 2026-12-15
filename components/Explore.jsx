@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CATS, TIPOS, DISTRITOS, PT_BRANDS, PRICES, brandsFor, eur, nAds } from "@/lib/catalog";
+import { CATS, TIPOS, DISTRITOS, PT_BRANDS, PRICES, brandsFor, eur } from "@/lib/catalog";
 import { DEFAULT, applyFilters, CATKEYS, isActive, describe, decodeS } from "@/lib/filters";
 import Card from "./Card";
 import Hero from "./Hero";
@@ -15,7 +15,7 @@ const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => 
 export default function Explore({ listings }){
   const params = useSearchParams();
   const router = useRouter();
-  const { sb, user, requireLogin } = useApp();
+  const { sb, requireLogin, t, nAds } = useApp();
   const [S, setS] = useState(() => params.get("s") ? decodeS(params.get("s")) : { ...DEFAULT });
   const [view, setView] = useState("lista");
   const [hot, setHot] = useState(null);
@@ -39,7 +39,7 @@ export default function Explore({ listings }){
   async function saveSearch(){
     if (!requireLogin("/?s=" + encodeURIComponent(JSON.stringify(S)))) return;
     const { error } = await sb.from("saved_searches").insert({ name: describe(S), query: S });
-    setSaved(error ? "Não foi possível guardar." : "Pesquisa guardada.");
+    setSaved(t(error ? "Não foi possível guardar." : "Pesquisa guardada."));
     setTimeout(() => setSaved(""), 2500);
   }
 
@@ -47,49 +47,49 @@ export default function Explore({ listings }){
     <div className="view">
       <Hero />
       <section className="browse wrap" id="browse">
-        <div className="chips" id="cats" role="group" aria-label="Categoria">
+        <div className="chips" id="cats" role="group" aria-label={t("Categoria")}>
           {[["all", "Todo o material"], ...Object.entries(CATS)].map(([v, l]) =>
-            <button key={v} type="button" className="chip cat" aria-pressed={S.cat === v} onClick={() => set({ cat: v, tipo: "all", marca: "all" })}>{l}</button>)}
+            <button key={v} type="button" className="chip cat" aria-pressed={S.cat === v} onClick={() => set({ cat: v, tipo: "all", marca: "all" })}>{t(l)}</button>)}
         </div>
         {S.cat === "prancha" && (
-          <div className="chips sub" role="group" aria-label="Tipo de prancha" style={{ marginBottom: 16 }}>
-            {[["all", "Todos os tipos"], ...TIPOS.map(t => [t, t])].map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={S.tipo === v} onClick={() => set({ tipo: v })}>{l}</button>)}
+          <div className="chips sub" role="group" aria-label={t("Tipo de prancha")} style={{ marginBottom: 16 }}>
+            {[["all", "Todos os tipos"], ...TIPOS.map(t => [t, t])].map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={S.tipo === v} onClick={() => set({ tipo: v })}>{t(l)}</button>)}
           </div>
         )}
         <div className="panel">
-          <label className="field search"><span>Pesquisar</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" value={S.q} onChange={e => set({ q: e.target.value })} placeholder="Pesquisar por prancha, fato, marca…" /></label>
-          <label className="field"><span>Distrito</span><select value={S.zona} onChange={e => set({ zona: e.target.value })}><option value="all">Todo o país</option>{DISTRITOS.map(d => <option key={d}>{d}</option>)}</select></label>
-          <label className="field"><span>Marca</span><select value={S.marca} onChange={e => set({ marca: e.target.value })}>
-            <option value="all">Todas as marcas</option>
-            {brandInfo.pt.length > 0 && <optgroup label="Marcas portuguesas">{brandInfo.pt.map(opt)}</optgroup>}
-            {brandInfo.other.length > 0 && <optgroup label={brandInfo.pt.length ? "Outras marcas" : "Marcas"}>{brandInfo.other.map(opt)}</optgroup>}
+          <label className="field search"><span>{t("Pesquisar")}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" value={S.q} onChange={e => set({ q: e.target.value })} placeholder={t("Pesquisar por prancha, fato, marca…")} /></label>
+          <label className="field"><span>{t("Distrito")}</span><select value={S.zona} onChange={e => set({ zona: e.target.value })}><option value="all">{t("Todo o país")}</option>{DISTRITOS.map(d => <option key={d}>{d}</option>)}</select></label>
+          <label className="field"><span>{t("Marca")}</span><select value={S.marca} onChange={e => set({ marca: e.target.value })}>
+            <option value="all">{t("Todas as marcas")}</option>
+            {brandInfo.pt.length > 0 && <optgroup label={t("Marcas portuguesas")}>{brandInfo.pt.map(opt)}</optgroup>}
+            {brandInfo.other.length > 0 && <optgroup label={t(brandInfo.pt.length ? "Outras marcas" : "Marcas")}>{brandInfo.other.map(opt)}</optgroup>}
           </select></label>
-          <label className="field"><span>Estado</span><select value={S.estado} onChange={e => set({ estado: e.target.value })}><option value="all">Novo e usado</option><option>Novo</option><option>Usado</option></select></label>
+          <label className="field"><span>{t("Estado")}</span><select value={S.estado} onChange={e => set({ estado: e.target.value })}><option value="all">{t("Novo e usado")}</option><option value="Novo">{t("Novo")}</option><option value="Usado">{t("Usado")}</option></select></label>
           <div className="r2">
-            <label className="field small"><span>Mínimo</span><select value={S.min ?? ""} onChange={e => { const v = e.target.value === "" ? null : +e.target.value; set({ min: v, ...(v != null && S.max != null && v > S.max ? { max: null } : {}) }); }}><option value="">0 €</option>{PRICES.map(p => <option key={p} value={p}>{eur(p)}</option>)}</select></label>
-            <label className="field small"><span>Máximo</span><select value={S.max ?? ""} onChange={e => { const v = e.target.value === "" ? null : +e.target.value; set({ max: v, ...(v != null && S.min != null && S.min > v ? { min: null } : {}) }); }}>{PRICES.map(p => <option key={p} value={p}>{eur(p)}</option>)}<option value="">Sem limite</option></select></label>
-            {S.cat !== "all" && <button className="btn btn-ghost" id="openFilters" type="button" onClick={() => setSheet(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filtros</span>{nf > 0 && <span> ({nf})</span>}</button>}
+            <label className="field small"><span>{t("Mínimo")}</span><select value={S.min ?? ""} onChange={e => { const v = e.target.value === "" ? null : +e.target.value; set({ min: v, ...(v != null && S.max != null && v > S.max ? { max: null } : {}) }); }}><option value="">0 €</option>{PRICES.map(p => <option key={p} value={p}>{eur(p)}</option>)}</select></label>
+            <label className="field small"><span>{t("Máximo")}</span><select value={S.max ?? ""} onChange={e => { const v = e.target.value === "" ? null : +e.target.value; set({ max: v, ...(v != null && S.min != null && S.min > v ? { min: null } : {}) }); }}>{PRICES.map(p => <option key={p} value={p}>{eur(p)}</option>)}<option value="">{t("Sem limite")}</option></select></label>
+            {S.cat !== "all" && <button className="btn btn-ghost" id="openFilters" type="button" onClick={() => setSheet(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>{t("Filtros")}</span>{nf > 0 && <span> ({nf})</span>}</button>}
             <span className="grow"></span>
-            <label className="field sortf"><span>Ordenar</span><select value={S.sort} onChange={e => set({ sort: e.target.value })}><option value="recent">Mais recentes</option><option value="asc">Preço mais baixo</option><option value="desc">Preço mais alto</option><option value="drop">Baixaram mais primeiro</option></select></label>
+            <label className="field sortf"><span>{t("Ordenar")}</span><select value={S.sort} onChange={e => set({ sort: e.target.value })}><option value="recent">{t("Mais recentes")}</option><option value="asc">{t("Preço mais baixo")}</option><option value="desc">{t("Preço mais alto")}</option><option value="drop">{t("Baixaram mais primeiro")}</option></select></label>
           </div>
         </div>
         <div className="resbar">
-          <p id="count"><b>{list.length}</b>{list.length === 1 ? "anúncio" : "anúncios"}</p>
-          <button className="linkbtn" type="button" onClick={saveSearch}>{saved || "+ Guardar pesquisa"}</button>
-          <div className="tabs" role="group" aria-label="Vista">
-            <button className="chip" type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Lista</span></button>
-            <button className="chip" type="button" aria-pressed={view === "mapa"} onClick={() => setView("mapa")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
+          <p id="count"><b>{list.length}</b>{nAds(list.length).replace(/^\d+ /, "")}</p>
+          <button className="linkbtn" type="button" onClick={saveSearch}>{saved || t("+ Guardar pesquisa")}</button>
+          <div className="tabs" role="group" aria-label={t("Vista")}>
+            <button className="chip" type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>{t("Lista")}</span></button>
+            <button className="chip" type="button" aria-pressed={view === "mapa"} onClick={() => setView("mapa")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t("Mapa")}</span></button>
           </div>
         </div>
         <main id="main" data-view={view}>
           {view === "mapa" && <MapView list={list} hot={hot} onBack={() => setView("lista")} showClear={S.zona !== "all"} onClearZona={() => set({ zona: "all" })} />}
           <section className="grid" aria-live="polite">
             {list.length ? list.map(it => <Card key={it.id} it={it} onHover={setHot} />) :
-              <div className="empty-state">Nenhum anúncio com estes filtros. Sobe o preço máximo ou escolhe outra zona. <br /><br /><Link className="btn btn-sea" href="/anunciar">Publicar um anúncio</Link></div>}
+              <div className="empty-state">{t("Nenhum anúncio com estes filtros. Sobe o preço máximo ou escolhe outra zona.")} <br /><br /><Link className="btn btn-sea" href="/anunciar">{t("Publicar um anúncio")}</Link></div>}
           </section>
         </main>
       </section>
-      {view === "lista" && <button type="button" className="btn btn-sea mapfab" onClick={() => setView("mapa")}><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>}
+      {view === "lista" && <button type="button" className="btn btn-sea mapfab" onClick={() => setView("mapa")}><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t("Mapa")}</span></button>}
       {sheet && <FilterSheet S={S} setS={setS} count={l => applyFilters(listings, l).length} onClose={() => setSheet(false)} />}
     </div>
   );
