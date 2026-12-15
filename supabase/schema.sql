@@ -165,6 +165,14 @@ create policy "marcar como lida" on public.messages for update using (
   and exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id))
 );
 
+-- Acesso pela API (as regras de segurança acima continuam a mandar)
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.listings to anon;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.listings, public.favorites, public.saved_searches to authenticated;
+grant select, insert on public.conversations, public.messages to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 revoke update on public.messages from authenticated, anon;
 grant update (read_at) on public.messages to authenticated;
 
