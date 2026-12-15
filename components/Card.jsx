@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { CAT1, NEWF, art, dropPct, eur, medidas } from "@/lib/catalog";
+import { CAT1, NEWF, art, dropPct, eur, medidas, placeOf } from "@/lib/catalog";
 import { useApp } from "./Providers";
 
 export const HEART = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>;
@@ -31,7 +31,7 @@ export default function Card({ it, onHover }){
           <span className="title">{it.titulo}</span>
           {sub && <span className="dims sub">{sub}</span>}
           {it.len ? <span className="dims">{medidas(it)}{it.vol ? ` · ${String(it.vol).replace(".", ",")} L` : ""}</span> : null}
-          <span className="meta"><span className="loc">{PIN}{it.zona}</span><span>{it.estado === "Novo" ? t("Novo") : usedFor(it.anos)}</span></span>
+          <span className="meta"><span className="loc">{PIN}{placeOf(it)}</span><span>{it.estado === "Novo" ? t("Novo") : usedFor(it.anos)}</span></span>
         </div>
       </Link>
       <FavButton it={it} />

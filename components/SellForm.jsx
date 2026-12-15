@@ -27,6 +27,15 @@ const r = (a, b, f) => { const o = []; for (let i = a; i <= b; i++) o.push([i, f
 const FRS = FR16.map((l, i) => [i / 16, l]);
 const MAXPH = 8;
 
+/** Procura um bairro/zona no OpenStreetMap e devolve coordenadas aproximadas. */
+async function findPlace(q){
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pt&accept-language=pt&q=${encodeURIComponent(q)}`);
+    const [hit] = await r.json();
+    return hit ? { lat: +(+hit.lat).toFixed(3), lon: +(+hit.lon).toFixed(3) } : null;
+  } catch { return null; }
+}
+
 function shrink(file, max = 1600){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -42,7 +51,7 @@ function shrink(file, max = 1600){
   });
 }
 
-const EMPTY = { cat: "prancha", titulo: "", marca: "", modelo: "", preco: "", estado: "Usado", anos: "", zona: "", outra: "", distrito: "", descricao: "", vendedor: "",
+const EMPTY = { cat: "prancha", titulo: "", marca: "", modelo: "", preco: "", estado: "Usado", anos: "", zona: "", outra: "", distrito: "", bairro: "", lat: null, lon: null, descricao: "", vendedor: "",
   tipo: "Shortboard", materials: ["Fibra (PU)"], ft: 5, inch: 10, wi: 19, wf: 0.25, ti: 2, tf: 0.4375, tail: "Squash", vol: "", x: {} };
 
 export default function SellForm(){
@@ -67,7 +76,7 @@ export default function SellForm(){
       const known = TOWNS[it.zona];
       const n = {
         ...EMPTY, cat: it.cat, titulo: it.titulo, marca: it.marca, modelo: it.modelo, preco: String(it.preco), estado: it.estado, anos: String(it.anos || ""),
-        zona: known ? it.zona : "__outra", outra: known ? "" : it.zona, distrito: it.distrito || "", descricao: it.desc, vendedor: it.vendedor, x: { ...a }
+        zona: known ? it.zona : "__outra", outra: known ? "" : it.zona, distrito: it.distrito || "", bairro: it.bairro || "", lat: it.lat ?? null, lon: it.lon ?? null, descricao: it.desc, vendedor: it.vendedor, x: { ...a }
       };
       if (it.cat === "prancha") Object.assign(n, { tipo: a.tipo || "Shortboard", materials: a.materials || [], ft: Math.floor(a.len / 12), inch: a.len % 12,
         wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "" });
@@ -89,7 +98,15 @@ export default function SellForm(){
       const { longitude: lo, latitude: la } = p.coords;
       let best = null, bd = Infinity;
       for (const [t, [x, y]] of Object.entries(TOWNS)) { const d = (x - lo) ** 2 + (y - la) ** 2; if (d < bd) { bd = d; best = t; } }
-      if (best) set({ zona: best });
+      const near = best ? { zona: best } : {};
+      // Bairro pela morada aproximada (OpenStreetMap). Guardamos só ~100 m de precisão.
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&accept-language=pt&lat=${la}&lon=${lo}`)
+        .then(r => r.json()).then(j => {
+          const a = j.address || {}, town = a.city || a.town || a.village || a.municipality;
+          const bairro = a.suburb || a.quarter || a.neighbourhood || a.city_district || "";
+          const z = town && TOWNS[town] ? { zona: town } : town ? { zona: "__outra", outra: town, distrito: (TOWNS[best] || [])[2] || "" } : near;
+          set({ ...z, bairro, lat: +la.toFixed(3), lon: +lo.toFixed(3) });
+        }).catch(() => set({ ...near, lat: +la.toFixed(3), lon: +lo.toFixed(3) }));
     }, () => setErr(T("Não foi possível obter a tua localização.")));
   }
 
@@ -102,6 +119,9 @@ export default function SellForm(){
     const distrito = F.zona === "__outra" ? F.distrito : (TOWNS[F.zona] || [])[2];
     if (!zona || !distrito) return setErr(T("Escolhe a localização (localidade e distrito)."));
     let attrs = {};
+    const bairro = F.bairro.trim();
+    let pos = F.lat != null ? { lat: F.lat, lon: F.lon } : null;
+    if (bairro && !pos) pos = await findPlace(`${bairro}, ${zona}, Portugal`) || pos;
     if (F.cat === "prancha") {
       if (!F.materials.length) return setErr(T("Escolhe pelo menos um material."));
       attrs = { tipo: F.tipo, len: +F.ft * 12 + +F.inch, wid: +F.wi + +F.wf, thk: +F.ti + +F.tf, tail: F.tail, materials: F.materials, ...(F.vol ? { vol: +F.vol } : {}) };
@@ -112,6 +132,8 @@ export default function SellForm(){
         attrs[k] = k === "vol" ? +v : v;
       });
     }
+    if (bairro) attrs.bairro = bairro;
+    if (pos) { attrs.lat = pos.lat; attrs.lon = pos.lon; }
     setBusy(true);
     try {
       const urls = [];
@@ -161,11 +183,12 @@ export default function SellForm(){
           <label className="field">{T("Estado")}<select value={F.estado} onChange={e => set({ estado: e.target.value })}><option value="Usado">{T("Usado")}</option><option value="Novo">{T("Novo")}</option></select></label>
           {F.estado === "Usado" && <label className="field">{T("Anos de uso")}<input type="number" min="0" max="40" value={F.anos} onChange={e => set({ anos: e.target.value })} placeholder="2" /></label>}
           <div className="field">{T("Localização")}
-            <select value={F.zona} onChange={e => set({ zona: e.target.value })}><option value="">{T("Escolhe a localidade")}</option>{TOWN_LIST.map(t => <option key={t} value={t}>{t} ({TOWNS[t][2]})</option>)}<option value="__outra">{T("Outra localidade…")}</option></select>
+            <select value={F.zona} onChange={e => set({ zona: e.target.value, lat: null, lon: null })}><option value="">{T("Escolhe a localidade")}</option>{TOWN_LIST.map(t => <option key={t} value={t}>{t} ({TOWNS[t][2]})</option>)}<option value="__outra">{T("Outra localidade…")}</option></select>
             <button type="button" className="linkbtn" onClick={geo} style={{ textAlign: "left" }}>{T("Usar a minha localização")}</button>
           </div>
+          <label className="field">{T("Bairro ou zona (opcional)")}<input type="text" maxLength={60} value={F.bairro} onChange={e => set({ bairro: e.target.value, lat: null, lon: null })} placeholder={T("Ex.: Benfica, Alvalade, Belém")} /><span className="hint">{T("Não ponhas a morada exata. No mapa aparece só a zona.")}</span></label>
           {F.zona === "__outra" && <>
-            <label className="field">{T("Localidade")}<input type="text" value={F.outra} onChange={e => set({ outra: e.target.value })} placeholder={T("Ex.: Odeceixe")} /></label>
+            <label className="field">{T("Localidade")}<input type="text" value={F.outra} onChange={e => set({ outra: e.target.value, lat: null, lon: null })} placeholder={T("Ex.: Odeceixe")} /></label>
             <label className="field">{T("Distrito")}<select value={F.distrito} onChange={e => set({ distrito: e.target.value })}><option value="">{T("Escolhe")}</option>{[...DISTRITOS, "Açores", "Madeira"].map(d => <option key={d}>{d}</option>)}</select></label>
           </>}
           <label className="field full">{T("Descrição")}<textarea rows={4} maxLength={4000} value={F.descricao} onChange={e => set({ descricao: e.target.value })} placeholder={T("Estado, reparações, porque vendes…")} /></label>

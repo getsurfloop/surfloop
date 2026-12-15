@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { art, attrPairs } from "@/lib/catalog";
+import { art, attrPairs, placeOf } from "@/lib/catalog";
 import { Price, FavButton } from "./Card";
 import { useApp } from "./Providers";
 
@@ -88,7 +88,7 @@ export default function Detail({ it }){
       {!mine && (
         <div className="seller">
           <div className="avatar">{(it.vendedor || "?")[0].toUpperCase()}</div>
-          <div><strong>{it.vendedor || t("Vendedor")}</strong><br /><span className="hint">{t("Vende em")} {it.zona}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span></div>
+          <div><strong>{it.vendedor || t("Vendedor")}</strong><br /><span className="hint">{t("Vende em")} {placeOf(it)}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span></div>
           <button className="btn btn-sea" style={{ marginLeft: "auto" }} onClick={message} disabled={busy}>{t("Enviar mensagem")}</button>
         </div>
       )}

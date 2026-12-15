@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { coordsOf, eur, dropPct, medidas, art } from "@/lib/catalog";
+import { coordsOf, eur, dropPct, medidas, art, placeOf } from "@/lib/catalog";
 import { useApp } from "./Providers";
 import { Price, PIN } from "./Card";
 
@@ -67,7 +67,7 @@ export default function MapView({ list, hot, onBack, onClearZona, showClear }){
           <div className="mappeek">
             <Link className="open" href={`/anuncio/${it.id}`}>
               <span className="thumb" dangerouslySetInnerHTML={{ __html: art(it) }} />
-              <span className="grow"><span className="price"><Price it={it} /></span><span className="title">{it.titulo}</span>{it.len ? <span className="dims">{medidas(it)}</span> : null}<span className="meta"><span className="loc">{PIN}{it.zona}</span></span></span>
+              <span className="grow"><span className="price"><Price it={it} /></span><span className="title">{it.titulo}</span>{it.len ? <span className="dims">{medidas(it)}</span> : null}<span className="meta"><span className="loc">{PIN}{placeOf(it)}</span></span></span>
             </Link>
             <button type="button" className="icon-btn" data-peekx onClick={() => setSel(null)} aria-label={t("Fechar")}>×</button>
           </div>
