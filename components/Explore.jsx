@@ -75,6 +75,7 @@ export default function Explore({ listings }){
         </div>
         <div className="resbar">
           <p id="count"><b>{list.length}</b>{nAds(list.length).replace(/^\d+ /, "")}</p>
+          {S.area && <button className="chip" type="button" aria-pressed="true" onClick={() => set({ area: null })}>{t("Zona desenhada")} ✕</button>}
           <button className="linkbtn" type="button" onClick={saveSearch}>{saved || t("+ Guardar pesquisa")}</button>
           <div className="tabs" role="group" aria-label={t("Vista")}>
             <button className="chip" type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>{t("Lista")}</span></button>
@@ -82,7 +83,7 @@ export default function Explore({ listings }){
           </div>
         </div>
         <main id="main" data-view={view}>
-          {view === "mapa" && <MapView list={list} hot={hot} onBack={() => setView("lista")} showClear={S.zona !== "all"} onClearZona={() => set({ zona: "all" })} />}
+          {view === "mapa" && <MapView list={list} hot={hot} area={S.area} onArea={a => set({ area: a })} onBack={() => setView("lista")} showClear={S.zona !== "all"} onClearZona={() => set({ zona: "all" })} />}
           <section className="grid" aria-live="polite">
             {list.length ? list.map(it => <Card key={it.id} it={it} onHover={setHot} />) :
               <div className="empty-state">{t("Nenhum anúncio com estes filtros. Sobe o preço máximo ou escolhe outra zona.")} <br /><br /><Link className="btn btn-sea" href="/anunciar">{t("Publicar um anúncio")}</Link></div>}

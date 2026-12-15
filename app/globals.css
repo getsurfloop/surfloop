@@ -520,3 +520,12 @@ a.btn,a.chip,a.row-item,a.plain{text-decoration:none}
 .lb-close,.lb-nav{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;width:44px;height:44px;font-size:22px;cursor:pointer;display:grid;place-items:center}
 .lb-close{top:14px;right:14px}.lb-nav{top:50%;transform:translateY(-50%);font-size:30px}.lb-nav.prev{left:12px}.lb-nav.next{right:12px}
 .lb-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#cfe;font:600 14px var(--mono,monospace)}
+
+/* desenhar zona no mapa */
+.mapwrap .leaflet-pane svg{inset:auto;width:auto;height:auto;display:inline}
+.drawpad{position:absolute;inset:0;z-index:1000;cursor:crosshair;touch-action:none}
+.drawbar{position:absolute;top:12px;right:12px;z-index:1001;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 24px)}
+.drawbar .btn{display:inline-flex;gap:6px;align-items:center;padding:8px 14px;font-size:.9rem;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.drawbar .btn-ghost{background:rgba(4,17,27,.88)}
+.drawhint{background:rgba(4,17,27,.88);color:#fff;padding:8px 12px;border-radius:10px;font-size:.88rem}
+.drawbar svg{position:static;inset:auto}

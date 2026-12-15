@@ -5,10 +5,14 @@ import { coordsOf, eur, dropPct, medidas, art, placeOf } from "@/lib/catalog";
 import { useApp } from "./Providers";
 import { Price, PIN } from "./Card";
 
+const PENCIL = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>;
+
 // Mapa real (OpenStreetMap + Leaflet) com pins de preço e agrupamento.
-export default function MapView({ list, hot, onBack, onClearZona, showClear }){
+export default function MapView({ list, hot, onBack, onClearZona, showClear, area, onArea }){
   const el = useRef(null), map = useRef(null), layer = useRef(null), markers = useRef(new Map());
   const [sel, setSel] = useState(null);
+  const [drawing, setDrawing] = useState(false);
+  const shape = useRef(null), pen = useRef(null);
   const { t, nAds } = useApp();
 
   useEffect(() => {
@@ -48,9 +52,48 @@ export default function MapView({ list, hot, onBack, onClearZona, showClear }){
       g.addLayer(mk); markers.current.set(it.id, mk);
     });
     g.addTo(m); layer.current = g;
-    if (pts.length) m.fitBounds(pts, { padding: [40, 40], maxZoom: 11 });
+    if (pts.length && !area) m.fitBounds(pts, { padding: [40, 40], maxZoom: 11 });
+    showArea();
   }
 
+  // Zona desenhada (como no Idealista)
+  function showArea(){
+    const L = window.L, m = map.current; if (!L || !m) return;
+    if (shape.current) { m.removeLayer(shape.current); shape.current = null; }
+    if (area && area.length > 2) shape.current = L.polygon(area.map(([x, y]) => [y, x]), { color: "#22D3D0", weight: 3, fillColor: "#22D3D0", fillOpacity: .12, interactive: false }).addTo(m);
+  }
+  function startDraw(){
+    const m = map.current; if (!m) return;
+    setSel(null); setDrawing(true);
+    m.dragging.disable(); m.touchZoom.disable(); m.doubleClickZoom.disable(); m.scrollWheelZoom.disable();
+  }
+  function endDraw(){
+    const m = map.current; setDrawing(false);
+    if (m) { m.dragging.enable(); m.touchZoom.enable(); m.doubleClickZoom.enable(); m.scrollWheelZoom.enable(); }
+  }
+  function down(e){
+    const L = window.L, m = map.current; if (!m) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const ll = m.containerPointToLatLng(pointOf(e));
+    pen.current = { pts: [ll], line: L.polyline([ll], { color: "#22D3D0", weight: 3, interactive: false }).addTo(m) };
+  }
+  function move(e){
+    const p = pen.current, m = map.current; if (!p || !m) return;
+    const ll = m.containerPointToLatLng(pointOf(e));
+    p.pts.push(ll); p.line.addLatLng(ll);
+  }
+  function up(){
+    const p = pen.current, m = map.current; pen.current = null; if (!p || !m) return;
+    m.removeLayer(p.line);
+    endDraw();
+    if (p.pts.length < 4) return;
+    const step = Math.max(1, Math.floor(p.pts.length / 80));
+    const poly = p.pts.filter((_, i) => i % step === 0).map(ll => [+ll.lng.toFixed(4), +ll.lat.toFixed(4)]);
+    onArea(poly);
+  }
+  function pointOf(e){ const r = el.current.getBoundingClientRect(); return window.L.point(e.clientX - r.left, e.clientY - r.top); }
+
+  useEffect(() => { showArea(); }, [area]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { draw(); if (sel && !list.some(i => i.id === sel)) setSel(null); }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -63,6 +106,12 @@ export default function MapView({ list, hot, onBack, onClearZona, showClear }){
       <div className="maphead"><button type="button" className="btn btn-ghost mapback" onClick={onBack}>{t("Lista")}</button><span id="mapTitle">{nAds(list.length)}</span>{showClear && <button className="linkbtn" onClick={onClearZona}>{t("Ver todas")}</button>}</div>
       <div className="mapstage">
         <div ref={el} style={{ position: "absolute", inset: 0 }} />
+        {drawing && <div className="drawpad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />}
+        <div className="drawbar">
+          {drawing ? <><span className="drawhint">{t("Desenha a zona com o dedo ou o rato")}</span><button type="button" className="btn btn-ghost" onClick={endDraw}>{t("Cancelar")}</button></>
+            : area ? <><button type="button" className="btn btn-sea" onClick={startDraw}>{PENCIL}{t("Desenhar outra")}</button><button type="button" className="btn btn-ghost" onClick={() => onArea(null)}>{t("Apagar zona")}</button></>
+            : <button type="button" className="btn btn-sea" onClick={startDraw}>{PENCIL}{t("Desenhar zona")}</button>}
+        </div>
         {it && (
           <div className="mappeek">
             <Link className="open" href={`/anuncio/${it.id}`}>
