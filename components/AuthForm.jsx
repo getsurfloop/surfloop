@@ -1,0 +1,79 @@
+"use client";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "./Providers";
+
+const ERR = {
+  "Invalid login credentials": "Email ou palavra-passe errados.",
+  "User already registered": "Já existe uma conta com este email. Usa Entrar.",
+  "Email not confirmed": "Ainda não confirmaste o email. Vê a tua caixa de correio.",
+};
+const tr = m => ERR[m] || (/Password should be/.test(m) ? "A palavra-passe tem de ter pelo menos 6 caracteres." : m);
+
+export default function AuthForm(){
+  const { sb } = useApp();
+  const router = useRouter();
+  const p = useSearchParams();
+  const next = p.get("next") && p.get("next").startsWith("/") ? p.get("next") : "/";
+  const [mode, setMode] = useState("login");
+  const [f, setF] = useState({ nome: "", email: "", pass: "" });
+  const [err, setErr] = useState(p.get("erro") ? "Não foi possível entrar. Tenta outra vez." : "");
+  const [ok, setOk] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = o => setF(x => ({ ...x, ...o }));
+  if (!sb) return <div className="authbox"><p className="note">O site ainda não está ligado à base de dados.</p></div>;
+
+  async function submit(e){
+    e.preventDefault(); setErr(""); setOk("");
+    if (!/\S+@\S+\.\S+/.test(f.email)) return setErr("Escreve um email válido.");
+    if (f.pass.length < 6) return setErr("A palavra-passe tem de ter pelo menos 6 caracteres.");
+    if (mode === "signup" && !f.nome.trim()) return setErr("Escreve o teu nome.");
+    setBusy(true);
+    if (mode === "login") {
+      const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.pass });
+      setBusy(false);
+      if (error) return setErr(tr(error.message));
+      router.push(next); router.refresh();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.nome.trim() }, emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
+      setBusy(false);
+      if (error) return setErr(tr(error.message));
+      if (data.session) { router.push(next); router.refresh(); }
+      else setOk("Conta criada. Enviámos-te um email para confirmares o endereço.");
+    }
+  }
+  async function google(){
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
+    if (error) setErr(tr(error.message));
+  }
+  async function forgot(){
+    setErr(""); setOk("");
+    if (!/\S+@\S+\.\S+/.test(f.email)) return setErr("Escreve primeiro o teu email.");
+    const { error } = await sb.auth.resetPasswordForEmail(f.email, { redirectTo: `${location.origin}/auth/callback?next=/nova-password` });
+    if (error) setErr(tr(error.message)); else setOk("Se existir uma conta com este email, vais receber um link para mudar a palavra-passe.");
+  }
+
+  return (
+    <div className="authbox">
+      <form className="dlg" style={{ padding: 0 }} onSubmit={submit} noValidate>
+        <h2>{mode === "login" ? "Entrar" : "Criar conta"}</h2>
+        {next !== "/" && <p className="note">Para continuar, entra ou cria conta. É grátis.</p>}
+        <div className="seg" role="group">
+          <button type="button" className="chip" aria-pressed={mode === "login"} onClick={() => setMode("login")}>Entrar</button>
+          <button type="button" className="chip" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>Criar conta</button>
+        </div>
+        {process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true" && <>
+          <div className="social"><button type="button" className="btn btn-ghost" onClick={google}>Continuar com Google</button></div>
+          <div className="or"><span>ou com email</span></div>
+        </>}
+        {mode === "signup" && <label className="field">Nome<input type="text" autoComplete="name" value={f.nome} onChange={e => set({ nome: e.target.value })} /></label>}
+        <label className="field">Email<input type="email" autoComplete="email" value={f.email} onChange={e => set({ email: e.target.value })} /></label>
+        <label className="field">Palavra-passe<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={e => set({ pass: e.target.value })} /></label>
+        <p className="err">{err}</p>
+        {ok && <p className="okmsg">{ok}</p>}
+        <button type="submit" className="btn btn-sea" disabled={busy}>{busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar conta"}</button>
+        {mode === "login" && <button type="button" className="linkbtn" onClick={forgot}>Esqueci-me da palavra-passe</button>}
+      </form>
+    </div>
+  );
+}
