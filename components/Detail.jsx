@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { art, attrPairs } from "@/lib/catalog";
@@ -10,6 +10,13 @@ export default function Detail({ it }){
   const { sb, user, requireLogin, t, usedFor } = useApp();
   const router = useRouter();
   const [pic, setPic] = useState(0);
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (!big) return;
+    const k = e => { if (e.key === "Escape") setBig(false); if (e.key === "ArrowRight") setPic(p => (p + 1) % photos.length); if (e.key === "ArrowLeft") setPic(p => (p - 1 + photos.length) % photos.length); };
+    document.addEventListener("keydown", k); document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
+  }, [big, photos.length]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [price, setPrice] = useState(String(it.preco));
@@ -61,9 +68,20 @@ export default function Detail({ it }){
         </div>
       </div>
       <div className="gallery">
-        <div className={"main" + (photos.length ? "" : " noimg")}>{photos.length ? <img src={photos[pic]} alt={it.titulo} /> : <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: art(it) }} />}</div>
+        <div className={"main" + (photos.length ? "" : " noimg")}>{photos.length ? <button type="button" className="zoom" onClick={() => setBig(true)} aria-label={t("Ver foto em grande")}><img className="pblur" src={photos[pic]} alt="" aria-hidden="true" /><img className="pfit" src={photos[pic]} alt={it.titulo} /></button> : <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: art(it) }} />}</div>
         {photos.length > 1 && <div className="thumbs">{photos.map((p, i) => <button key={p} type="button" aria-pressed={i === pic} onClick={() => setPic(i)}><img src={p} alt="" /></button>)}</div>}
       </div>
+      {big && photos.length > 0 && (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setBig(false)}>
+          <img src={photos[pic]} alt={it.titulo} onClick={e => e.stopPropagation()} />
+          <button type="button" className="lb-close" onClick={() => setBig(false)} aria-label={t("Fechar")}>✕</button>
+          {photos.length > 1 && <>
+            <button type="button" className="lb-nav prev" onClick={e => { e.stopPropagation(); setPic((pic - 1 + photos.length) % photos.length); }} aria-label="‹">‹</button>
+            <button type="button" className="lb-nav next" onClick={e => { e.stopPropagation(); setPic((pic + 1) % photos.length); }} aria-label="›">›</button>
+            <span className="lb-count">{pic + 1} / {photos.length}</span>
+          </>}
+        </div>
+      )}
       {it.example && <p className="note">{t("Este é um anúncio de exemplo, para mostrar como o Surfloop funciona.")}</p>}
       {it.desc && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{it.desc}</p>}
       <dl className="specs">{attrPairs(it).map(([k, v]) => <div key={k + v}><dt>{t(k)}</dt><dd>{v === it.marca || v === it.modelo ? v : String(v).startsWith("Usado, ") ? usedFor(it.anos) : String(v).split(" + ").map(t).join(" + ")}</dd></div>)}</dl>

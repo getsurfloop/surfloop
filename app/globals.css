@@ -506,3 +506,17 @@ a.btn,a.chip,a.row-item,a.plain{text-decoration:none}
 .mappeek a.open,.mappeek a.open *{text-decoration:none}
 .gallery .main.noimg{aspect-ratio:2/1;background:radial-gradient(80% 75% at 50% 45%,#3A6680 0%,#1B3A50 55%,#0C2131 100%)}
 .gallery .main.noimg svg{width:70%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+
+/* fotos inteiras, sem cortes */
+.art img.pblur,.gallery .main img.pblur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.55);transform:scale(1.15)}
+.art{overflow:hidden}
+.art img.pfit,.gallery .main img.pfit{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:none}
+.gallery .main{aspect-ratio:4/3;max-height:72vh;width:100%}
+.gallery .main .zoom{all:unset;position:absolute;inset:0;cursor:zoom-in;display:block;overflow:hidden}
+@media (max-width:700px){.gallery .main{aspect-ratio:4/5}}
+.mappeek .thumb{position:relative}
+.lightbox{position:fixed;inset:0;z-index:2000;background:rgba(2,8,14,.96);display:grid;place-items:center;padding:16px}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+.lb-close,.lb-nav{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;width:44px;height:44px;font-size:22px;cursor:pointer;display:grid;place-items:center}
+.lb-close{top:14px;right:14px}.lb-nav{top:50%;transform:translateY(-50%);font-size:30px}.lb-nav.prev{left:12px}.lb-nav.next{right:12px}
+.lb-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#cfe;font:600 14px var(--mono,monospace)}
