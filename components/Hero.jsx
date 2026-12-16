@@ -12,7 +12,7 @@ export default function Hero(){
       <div className="wrap">
         <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: EYEBROW }} />
         <h1>{t("Material de surf em segunda mão.")} <em>{t("Perto de ti.")}</em></h1>
-        <p className="lead">{t("Compra e vende pranchas, fatos e quilhas a quem vive perto de ti. Sem comissões, direto ao dono.")}</p>
+        <p className="lead">{t("Compra e vende material de surf, bodyboard, SUP, windsurf, kite e muito mais, a quem vive perto de ti. Sem comissões, direto ao dono.")}</p>
         <div className="ctas">
           <Link className="btn btn-sea" href="/anunciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{t("Publicar um anúncio")}</span></Link>
           <a className="btn btn-line" href="#browse">{t("Ver anúncios")}</a>
