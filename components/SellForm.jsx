@@ -42,7 +42,7 @@ function shrink(file, max = 1600){
 }
 
 const EMPTY = { cat: "prancha", titulo: "", marca: "", modelo: "", preco: "", estado: "Usado", anos: "", zona: "", distrito: "", bairro: "", descricao: "", vendedor: "",
-  tipo: "Shortboard", materials: ["Fibra (PU)"], ft: 5, inch: 10, wi: 19, wf: 0.25, ti: 2, tf: 0.4375, tail: "Squash", vol: "", x: {} };
+  tipo: "Shortboard", materials: ["Fibra (PU)"], ft: 5, inch: 10, wi: 19, wf: 0.25, ti: 2, tf: 0.4375, tail: "Squash", vol: "", qsis: "", qconf: "", x: {} };
 
 export default function SellForm(){
   const { sb, user, ready, name, requireLogin, t: T } = useApp();
@@ -70,7 +70,7 @@ export default function SellForm(){
         zona: it.zona || "", distrito: it.distrito || "", bairro: it.bairro || "", descricao: it.desc, vendedor: it.vendedor, x: { ...a }
       };
       if (it.cat === "prancha") Object.assign(n, { tipo: a.tipo || "Shortboard", materials: a.materials || [], ft: Math.floor(a.len / 12), inch: a.len % 12,
-        wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "" });
+        wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "", qsis: a.qsis || "", qconf: a.qconf || "" });
       if (a.vol && it.cat === "sup") n.x.vol = String(a.vol);
       setF(n); setPhotos((it.photos || []).map(url => ({ url })));
     });
@@ -105,7 +105,7 @@ export default function SellForm(){
     let attrs = {};
     if (F.cat === "prancha") {
       if (!F.materials.length) return setErr(T("Escolhe pelo menos um material."));
-      attrs = { tipo: F.tipo, len: +F.ft * 12 + +F.inch, wid: +F.wi + +F.wf, thk: +F.ti + +F.tf, tail: F.tail, materials: F.materials, ...(F.vol ? { vol: +F.vol } : {}) };
+      attrs = { tipo: F.tipo, len: +F.ft * 12 + +F.inch, wid: +F.wi + +F.wf, thk: +F.ti + +F.tf, tail: F.tail, materials: F.materials, ...(F.vol ? { vol: +F.vol } : {}), ...(F.qsis ? { qsis: F.qsis } : {}), ...(F.qconf ? { qconf: F.qconf } : {}) };
     } else {
       extra.forEach(([k, , o]) => {
         let v = F.x[k] ?? (Array.isArray(o) ? o[0] : "");
@@ -153,6 +153,8 @@ export default function SellForm(){
             <div className="field">{T("Largura")}<div className="pair"><select value={F.wi} onChange={e => set({ wi: +e.target.value })}>{r(16, 25, i => i + '"').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><select value={F.wf} onChange={e => set({ wf: +e.target.value })}>{FRS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div></div>
             <div className="field">{T("Espessura")}<div className="pair"><select value={F.ti} onChange={e => set({ ti: +e.target.value })}>{r(1, 4, i => i + '"').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><select value={F.tf} onChange={e => set({ tf: +e.target.value })}>{FRS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div></div>
             <fieldset className="field full matset"><legend>Tail</legend><div className="tails">{TAILS.map(t => <label key={t} className="tail"><input type="radio" className="sr" name="tail" checked={F.tail === t} onChange={() => set({ tail: t })} /><span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: tailSvg(t) }} />{t}</label>)}</div></fieldset>
+            {[["qsis", "Sistema de quilhas", C.BOARD_QSIS], ["qconf", "Configuração das quilhas", C.BOARD_QCONF]].map(([k, l, opts]) =>
+              <fieldset key={k} className="field full matset"><legend>{T(l)}</legend><div className="chips" role="group">{opts.map(o => <button key={o} type="button" className="chip" aria-pressed={F[k] === o} onClick={() => set({ [k]: F[k] === o ? "" : o })}>{F[k] === o ? "✓ " : ""}{T(o)}</button>)}</div></fieldset>)}
           </>}
 
           {extra.map(([k, l, o]) => Array.isArray(o)
