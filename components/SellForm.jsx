@@ -89,7 +89,7 @@ export default function SellForm(){
       const { longitude: lo, latitude: la } = p.coords;
       let best = null, bd = Infinity;
       for (const [c, { f }] of Object.entries(GEO || {})) for (const [n, x, y] of f) { const d = (x - lo) ** 2 + (y - la) ** 2; if (d < bd) { bd = d; best = { zona: c, bairro: n }; } }
-      if (best) set(best);
+      if (best) set({ ...best, distrito: GEO[best.zona].d });
     }, () => setErr(T("Não foi possível obter a tua localização.")));
   }
 
@@ -162,12 +162,18 @@ export default function SellForm(){
           <label className="field">{T("Preço (€)")}<input type="number" min="1" step="1" value={F.preco} onChange={e => set({ preco: e.target.value })} placeholder="350" /></label>
           <label className="field">{T("Estado")}<select value={F.estado} onChange={e => set({ estado: e.target.value })}><option value="Usado">{T("Usado")}</option><option value="Novo">{T("Novo")}</option></select></label>
           {F.estado === "Usado" && <label className="field">{T("Anos de uso")}<input type="number" min="0" max="40" value={F.anos} onChange={e => set({ anos: e.target.value })} placeholder="2" /></label>}
-          <label className="field">{T("Concelho")}
-            <select value={F.zona} onChange={e => set({ zona: e.target.value, bairro: "" })} disabled={!GEO}>
-              <option value="">{GEO ? T("Escolhe o concelho") : T("A carregar…")}</option>
-              {GEO && C.DISTRITOS.map(d => <optgroup key={d} label={d}>{Object.keys(GEO).filter(c => GEO[c].d === d).map(c => <option key={c} value={c}>{c}</option>)}</optgroup>)}
+          <label className="field">{T("Distrito")}
+            <select value={F.distrito} onChange={e => set({ distrito: e.target.value, zona: "", bairro: "" })} disabled={!GEO}>
+              <option value="">{GEO ? T("Escolhe o distrito") : T("A carregar…")}</option>
+              {C.DISTRITOS.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
             <button type="button" className="linkbtn" onClick={geo} disabled={!GEO} style={{ textAlign: "left" }}>{T("Usar a minha localização")}</button>
+          </label>
+          <label className="field">{T("Concelho")}
+            <select value={F.zona} onChange={e => set({ zona: e.target.value, bairro: "" })} disabled={!GEO || !F.distrito}>
+              <option value="">{F.distrito ? T("Escolhe o concelho") : T("Escolhe primeiro o distrito")}</option>
+              {GEO && F.distrito && Object.keys(GEO).filter(c => GEO[c].d === F.distrito).map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
           </label>
           <label className="field">{T("Freguesia")}
             <select value={F.bairro} onChange={e => set({ bairro: e.target.value })} disabled={!GEO || !GEO[F.zona]}>
