@@ -5,7 +5,7 @@ import Header, { TabBar } from "@/components/Header";
 import SWRegister from "@/components/SWRegister";
 import Footer from "@/components/Footer";
 import Feedback from "@/components/Feedback";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
@@ -21,7 +21,10 @@ export const metadata = {
 export const viewport = { themeColor: "#04111B", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }){
-  const lang = (await cookies()).get("lang")?.value === "en" ? "en" : "pt";
+  // Sem escolha guardada: português para quem tem o browser em português, inglês para os outros.
+  const saved = (await cookies()).get("lang")?.value;
+  const al = ((await headers()).get("accept-language") || "pt").toLowerCase().trim();
+  const lang = saved === "en" || saved === "pt" ? saved : (al.startsWith("pt") || al === "" ? "pt" : "en");
   return (
     <html lang={lang === "en" ? "en" : "pt-PT"}>
       <head>

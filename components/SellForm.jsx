@@ -140,7 +140,7 @@ export default function SellForm(){
       <form onSubmit={submit} noValidate>
         <h2 className="dlg" style={{ padding: 0 }}><span style={{ fontFamily: "var(--display)", fontStretch: "62%", fontWeight: 900, textTransform: "uppercase", fontSize: "2.4rem" }}>{T(editId ? "Editar anúncio" : "Novo anúncio")}</span></h2>
         <div className="grid2">
-          <label className="field full">{T("O que vendes?")}<select value={F.cat} onChange={e => set({ cat: e.target.value, x: {} })}>{Object.entries(CATS).map(([v, l]) => <option key={v} value={v}>{T(l)}</option>)}</select></label>
+          <label className="field full">{T("O que vendes?")}<select value={F.cat} onChange={e => set({ cat: e.target.value, x: {} })}>{Object.entries(CATS).map(([v, l]) => <option key={v} value={v} translate="no">{T(l)}</option>)}</select></label>
           <label className="field full">{T("Título")}<input type="text" value={F.titulo} maxLength={120} onChange={e => set({ titulo: e.target.value })} placeholder={T("Ex.: Shortboard Pyzel Ghost 5'10")} /></label>
           <label className="field">{T("Marca")}<input type="text" value={F.marca} onChange={e => set({ marca: e.target.value })} placeholder={T("Ex.: Pyzel")} list="brandList" autoComplete="off" /><datalist id="brandList">{brands.map(b => <option key={b} value={b} />)}</datalist></label>
           <label className="field">{T("Modelo")}<input type="text" value={F.modelo} onChange={e => set({ modelo: e.target.value })} placeholder={T("Ex.: Ghost")} /></label>

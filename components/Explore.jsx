@@ -47,7 +47,7 @@ export default function Explore({ listings }){
     <div className="view">
       <Hero />
       <section className="browse wrap" id="browse">
-        <div className="chips" id="cats" role="group" aria-label={t("Categoria")}>
+        <div className="chips" id="cats" translate="no" role="group" aria-label={t("Categoria")}>
           {[["all", "Todo o material"], ...Object.entries(CATS)].map(([v, l]) =>
             <button key={v} type="button" className="chip cat" aria-pressed={S.cat === v} onClick={() => set({ cat: v, tipo: "all", marca: "all" })}>{t(l)}</button>)}
         </div>
