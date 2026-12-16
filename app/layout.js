@@ -4,6 +4,7 @@ import Providers from "@/components/Providers";
 import Header, { TabBar } from "@/components/Header";
 import SWRegister from "@/components/SWRegister";
 import Footer from "@/components/Footer";
+import Feedback from "@/components/Feedback";
 import { cookies } from "next/headers";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }){
           {children}
           <Footer />
           <TabBar />
+          <Feedback />
         </Providers>
         <SWRegister />
       </body>
