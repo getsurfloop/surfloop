@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/components/Providers";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Page(){
   const { sb, t } = useApp();
@@ -17,7 +18,7 @@ export default function Page(){
   return (
     <div className="authbox"><form className="dlg" style={{ padding: 0 }} onSubmit={save}>
       <h2>{t("Nova palavra-passe")}</h2>
-      <label className="field">{t("Palavra-passe nova")}<input type="password" autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)} /></label>
+      <label className="field">{t("Palavra-passe nova")}<PasswordInput autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)} /></label>
       <p className="err">{t(err)}</p>
       <button className="btn btn-sea" type="submit">{t("Guardar")}</button>
     </form></div>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "./Providers";
+import PasswordInput from "./PasswordInput";
 
 const ERR = {
   "Invalid login credentials": "Email ou palavra-passe errados.",
@@ -68,7 +69,7 @@ export default function AuthForm(){
         </>}
         {mode === "signup" && <label className="field">{t("Nome")}<input type="text" autoComplete="name" value={f.nome} onChange={e => set({ nome: e.target.value })} /></label>}
         <label className="field">{t("Email")}<input type="email" autoComplete="email" value={f.email} onChange={e => set({ email: e.target.value })} /></label>
-        <label className="field">{t("Palavra-passe")}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={e => set({ pass: e.target.value })} /></label>
+        <label className="field">{t("Palavra-passe")}<PasswordInput autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={e => set({ pass: e.target.value })} /></label>
         <p className="err">{t(err)}</p>
         {ok && <p className="okmsg">{t(ok)}</p>}
         <button type="submit" className="btn btn-sea" disabled={busy}>{t(busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar conta")}</button>
