@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { art, attrPairs, placeOf } from "@/lib/catalog";
@@ -12,6 +12,17 @@ export default function Detail({ it }){
   const [pic, setPic] = useState(0);
   const [big, setBig] = useState(false);
   const photos = it.photos || [];
+  const go = d => setPic(p => (p + d + photos.length) % photos.length);
+  // Deslizar com o dedo para mudar de foto
+  const sw = useRef(null);
+  const swipe = {
+    onTouchStart: e => { const t = e.touches[0]; sw.current = { x: t.clientX, y: t.clientY }; },
+    onTouchEnd: e => {
+      const s0 = sw.current; sw.current = null; if (!s0 || photos.length < 2) return;
+      const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) { e.preventDefault(); go(dx < 0 ? 1 : -1); }
+    }
+  };
   useEffect(() => {
     if (!big) return;
     const k = e => { if (e.key === "Escape") setBig(false); if (e.key === "ArrowRight") setPic(p => (p + 1) % photos.length); if (e.key === "ArrowLeft") setPic(p => (p - 1 + photos.length) % photos.length); };
@@ -68,11 +79,17 @@ export default function Detail({ it }){
         </div>
       </div>
       <div className="gallery">
-        <div className={"main" + (photos.length ? "" : " noimg")}>{photos.length ? <button type="button" className="zoom" onClick={() => setBig(true)} aria-label={t("Ver foto em grande")}><img className="pblur" src={photos[pic]} alt="" aria-hidden="true" /><img className="pfit" src={photos[pic]} alt={it.titulo} /></button> : <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: art(it) }} />}</div>
+        <div className={"main" + (photos.length ? "" : " noimg")} {...swipe}>{photos.length ? <button type="button" className="zoom" onClick={() => setBig(true)} aria-label={t("Ver foto em grande")}><img className="pblur" src={photos[pic]} alt="" aria-hidden="true" /><img className="pfit" src={photos[pic]} alt={it.titulo} /></button> : <span style={{display:"contents"}} dangerouslySetInnerHTML={{ __html: art(it) }} />}
+          {photos.length > 1 && <>
+            <button type="button" className="gnav prev" onClick={() => go(-1)} aria-label="‹">‹</button>
+            <button type="button" className="gnav next" onClick={() => go(1)} aria-label="›">›</button>
+            <span className="gdots" aria-hidden="true">{photos.map((_, i) => <i key={i} className={i === pic ? "on" : ""} />)}</span>
+          </>}
+        </div>
         {photos.length > 1 && <div className="thumbs">{photos.map((p, i) => <button key={p} type="button" aria-pressed={i === pic} onClick={() => setPic(i)}><img src={p} alt="" /></button>)}</div>}
       </div>
       {big && photos.length > 0 && (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setBig(false)}>
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setBig(false)} {...swipe}>
           <img src={photos[pic]} alt={it.titulo} onClick={e => e.stopPropagation()} />
           <button type="button" className="lb-close" onClick={() => setBig(false)} aria-label={t("Fechar")}>✕</button>
           {photos.length > 1 && <>
