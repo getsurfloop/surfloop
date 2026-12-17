@@ -559,3 +559,7 @@ a.btn,a.chip,a.row-item,a.plain{text-decoration:none}
 .installcard ol svg{vertical-align:-3px;color:var(--sea)}
 .installcard .acts{display:flex;gap:6px;align-items:center;flex:none}
 .installcard .btn{padding:8px 14px}
+/* editar mensagens */
+.editmsg{background:none;border:0;padding:0 0 0 8px;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.9}
+.bubble.editing{outline:2px dashed var(--sea);outline-offset:2px}
+.editbar{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-size:.85rem;color:var(--muted)}

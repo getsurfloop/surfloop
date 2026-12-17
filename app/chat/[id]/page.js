@@ -12,6 +12,7 @@ export default function Page({ params }){
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
+  const [editing, setEditing] = useState(null);
   const end = useRef(null);
 
   useEffect(() => {
@@ -30,6 +31,8 @@ export default function Page({ params }){
       ch = sb.channel("conv-" + id).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` }, async ({ new: n }) => {
         setMsgs(x => x.some(y => y.id === n.id) ? x : [...x, n]);
         if (n.sender_id !== user.id) { await sb.from("messages").update({ read_at: new Date().toISOString() }).eq("id", n.id); loadUnread(); }
+      }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` }, ({ new: n }) => {
+        setMsgs(x => x.map(y => y.id === n.id ? { ...y, ...n } : y));
       }).subscribe();
     })();
     return () => { if (ch) sb.removeChannel(ch); };
@@ -37,9 +40,23 @@ export default function Page({ params }){
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs]);
 
+  const EDIT_MIN = 15;
+  const canEdit = m => m.sender_id === user?.id && Date.now() - new Date(m.created_at).getTime() < EDIT_MIN * 60000;
+  function startEdit(m){ setEditing(m.id); setText(m.body); setErr(""); }
+  function cancelEdit(){ setEditing(null); setText(""); }
+
   async function send(e){
     e.preventDefault();
     const body = text.trim(); if (!body) return;
+    if (editing) {
+      const old = msgs.find(m => m.id === editing);
+      setEditing(null); setText("");
+      if (!old || old.body === body) return;
+      const { data, error } = await sb.from("messages").update({ body }).eq("id", old.id).select().single();
+      if (error || !data) { setErr(t("Já não é possível editar esta mensagem.")); return; }
+      setMsgs(x => x.map(y => y.id === data.id ? data : y));
+      return;
+    }
     setText("");
     const { data, error } = await sb.from("messages").insert({ conversation_id: +id, body }).select().single();
     if (error) { setErr(t("Não foi possível enviar.")); setText(body); return; }
@@ -57,11 +74,12 @@ export default function Page({ params }){
       </div>
       <div className="thread">
         {msgs.length === 0 && conv && <p className="note">{t("Diz olá e pergunta o que precisares. Combinem a entrega e o pagamento diretamente.")}</p>}
-        {msgs.map(m => <div key={m.id} className={"bubble" + (m.sender_id === user?.id ? " me" : "")}>{m.body}<small>{new Date(m.created_at).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</small></div>)}
+        {msgs.map(m => <div key={m.id} className={"bubble" + (m.sender_id === user?.id ? " me" : "") + (editing === m.id ? " editing" : "")}>{m.body}<small>{new Date(m.created_at).toLocaleString(loc, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}{m.edited_at ? ` · ${t("editada")}` : ""}{canEdit(m) && editing !== m.id && <button type="button" className="editmsg" onClick={() => startEdit(m)}>{t("Editar")}</button>}</small></div>)}
         <div ref={end} />
       </div>
       <p className="err">{err}</p>
-      <form className="composer" onSubmit={send}><input value={text} onChange={e => setText(e.target.value)} placeholder={t("Escreve uma mensagem…")} maxLength={2000} aria-label={t("Mensagem")} /><button className="btn btn-sea" type="submit">{t("Enviar")}</button></form>
+      {editing && <div className="editbar"><span>{t("A editar a mensagem")}</span><button type="button" className="linkbtn" onClick={cancelEdit}>{t("Cancelar")}</button></div>}
+      <form className="composer" onSubmit={send}><input value={text} onChange={e => setText(e.target.value)} placeholder={t("Escreve uma mensagem…")} maxLength={2000} aria-label={t("Mensagem")} /><button className="btn btn-sea" type="submit">{editing ? t("Guardar") : t("Enviar")}</button></form>
     </div>
   );
 }
