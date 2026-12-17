@@ -549,3 +549,13 @@ a.btn,a.chip,a.row-item,a.plain{text-decoration:none}
 .gdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
 .gdots i.on{background:#fff}
 .lightbox{touch-action:pan-y}
+/* instalar no telemóvel */
+.installcard{margin-top:22px;display:flex;gap:12px;align-items:flex-start;background:rgba(10,28,41,.9);border:1px solid var(--line);border-radius:16px;padding:14px;max-width:520px;backdrop-filter:blur(6px)}
+.installcard img{border-radius:11px;flex:none}
+.installcard .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.installcard strong{font-size:1rem}
+.installcard span{color:var(--muted);font-size:.88rem;line-height:1.35}
+.installcard ol{margin:8px 0 0;padding-left:20px;font-size:.9rem;line-height:1.6}
+.installcard ol svg{vertical-align:-3px;color:var(--sea)}
+.installcard .acts{display:flex;gap:6px;align-items:center;flex:none}
+.installcard .btn{padding:8px 14px}
