@@ -40,7 +40,7 @@ export function TabBar(){
   const { unread, t } = useApp();
   return (
     <nav className="tabbar" aria-label={t("Navegação principal")}>
-      {TABS.map(([h, l, ic]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg><span>{t(l)}{h === "/chat" && unread > 0 ? ` (${unread})` : ""}</span></Link>)}
+      {TABS.map(([h, l, ic]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg>{h === "/chat" && unread > 0 && <span className="tab-dot" aria-label={`${unread} ${t("por ler")}`}>{unread > 9 ? "9+" : unread}</span>}<span>{t(l)}</span></Link>)}
     </nav>
   );
 }
