@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "./Logo";
 import { useApp } from "./Providers";
+import { LANGS, LANG_NAMES } from "@/lib/i18n";
 
 const NAV = [["/", "Explorar"], ["/pesquisas", "Pesquisas"], ["/favoritos", "Favoritos"], ["/chat", "Chat"]];
 const isOn = (p, h) => h === "/" ? p === "/" : p.startsWith(h);
@@ -18,9 +19,14 @@ export default function Header(){
           {NAV.map(([h, l]) => <Link key={h} href={h} aria-current={isOn(p, h) ? "page" : undefined}>{t(l)}{h === "/chat" && unread > 0 && <> <span className="badge">{unread}</span></>}</Link>)}
         </nav>
         <div className="lang" role="group" aria-label={t("Língua")}>
-          <button type="button" aria-pressed={lang === "pt"} onClick={() => setLang("pt")}>PT</button>
-          <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+          {LANGS.map(l => <button key={l} type="button" lang={l} title={LANG_NAMES[l]} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
         </div>
+        <label className="langsel">
+          <span aria-hidden="true">{lang.toUpperCase()}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          <select aria-label={t("Língua")} value={lang} onChange={e => setLang(e.target.value)}>
+            {LANGS.map(l => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
+          </select>
+        </label>
         <Link className="btn btn-sea" id="openForm" href="/anunciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{t("Anunciar")}</span></Link>
         <Link className="btn btn-ghost" id="hdrLogin" href={user ? "/menu" : "/entrar"}>{user ? (name || t("Conta")).split(" ")[0] : t("Entrar")}</Link>
       </div>
