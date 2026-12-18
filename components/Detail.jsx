@@ -86,7 +86,7 @@ export default function Detail({ it }){
             <span className="gdots" aria-hidden="true">{photos.map((_, i) => <i key={i} className={i === pic ? "on" : ""} />)}</span>
           </>}
         </div>
-        {photos.length > 1 && <div className="thumbs">{photos.map((p, i) => <button key={p} type="button" aria-pressed={i === pic} onClick={() => setPic(i)}><img src={p} alt="" /></button>)}</div>}
+        {photos.length > 1 && <div className="thumbs">{photos.map((p, i) => <button key={p} type="button" aria-pressed={i === pic} onClick={() => setPic(i)}><img src={(it.thumbs && it.thumbs[i]) || p} alt="" loading="lazy" /></button>)}</div>}
       </div>
       {big && photos.length > 0 && (
         <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setBig(false)} {...swipe}>
