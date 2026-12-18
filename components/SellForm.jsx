@@ -26,7 +26,9 @@ const r = (a, b, f) => { const o = []; for (let i = a; i <= b; i++) o.push([i, f
 const FRS = FR16.map((l, i) => [i / 16, l]);
 const MAXPH = 8;
 
-function shrink(file, max = 1600){
+// Fotos guardadas em dois tamanhos: grande (página do anúncio) e pequena (listas e miniaturas), para o site carregar depressa.
+const THUMB = 640;
+function shrink(file, max = 1600, quality = 0.82){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -34,7 +36,7 @@ function shrink(file, max = 1600){
       cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(url);
-      cv.toBlob(b => b ? res(b) : rej(new Error("foto")), "image/jpeg", 0.82);
+      cv.toBlob(b => b ? res(b) : rej(new Error("foto")), "image/jpeg", quality);
     };
     img.onerror = () => rej(new Error("Não consegui ler esta foto."));
     img.src = url;
@@ -51,7 +53,7 @@ export default function SellForm(){
   const [F, setF] = useState(EMPTY);
   const [GEO, setGEO] = useState(null);
   useEffect(() => { fetch("/freguesias.json").then(r => r.json()).then(setGEO).catch(() => setErr(T("Não consegui carregar a lista de concelhos. Recarrega a página."))); }, []);
-  const [photos, setPhotos] = useState([]); // {url, file?}
+  const [photos, setPhotos] = useState([]); // {url, thumb?, file?}
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = p => setF(f => ({ ...f, ...p }));
@@ -72,7 +74,7 @@ export default function SellForm(){
       if (it.cat === "prancha") Object.assign(n, { tipo: a.tipo || "Shortboard", materials: a.materials || [], ft: Math.floor(a.len / 12), inch: a.len % 12,
         wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "", qsis: a.qsis || "", qconf: a.qconf || "" });
       if (a.vol && it.cat === "sup") n.x.vol = String(a.vol);
-      setF(n); setPhotos((it.photos || []).map(url => ({ url })));
+      setF(n); setPhotos((it.photos || []).map((url, i) => ({ url, thumb: (a.thumbs || [])[i] || null })));
     });
   }, [editId, sb, user]);
 
@@ -116,15 +118,25 @@ export default function SellForm(){
     attrs.bairro = bairro; attrs.lon = fr[1]; attrs.lat = fr[2];
     setBusy(true);
     try {
-      const urls = [];
-      for (const [i, p] of photos.entries()) {
-        if (!p.file) { urls.push(p.url); continue; }
-        const blob = await shrink(p.file);
-        const path = `${user.id}/${Date.now()}-${i}.jpg`;
+      const stamp = Date.now();
+      const up = async (blob, path) => {
         const { error } = await sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
         if (error) throw new Error(T("Falhou o envio de uma foto: ") + error.message);
-        urls.push(sb.storage.from("photos").getPublicUrl(path).data.publicUrl);
-      }
+        return sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+      };
+      // Envia as fotos todas ao mesmo tempo. Fotos antigas sem versão pequena ganham uma agora.
+      const done = await Promise.all(photos.map(async (p, i) => {
+        const base = `${user.id}/${stamp}-${i}`;
+        if (!p.file) {
+          if (p.thumb) return [p.url, p.thumb];
+          try { const src = await fetch(p.url).then(r => { if (!r.ok) throw 0; return r.blob(); }); return [p.url, await up(await shrink(src, THUMB, 0.75), `${base}-s.jpg`)]; }
+          catch { return [p.url, null]; }
+        }
+        const [big, small] = await Promise.all([shrink(p.file), shrink(p.file, THUMB, 0.75)]);
+        return Promise.all([up(big, `${base}.jpg`), up(small, `${base}-s.jpg`)]);
+      }));
+      const urls = done.map(d => d[0]);
+      if (done.some(d => d[1])) attrs.thumbs = done.map(d => d[1] || d[0]);
       const row = { cat: F.cat, titulo, preco, marca: F.marca.trim() || null, modelo: F.modelo.trim() || null, estado: F.estado, anos: F.estado === "Novo" ? 0 : (+F.anos || 0),
         zona, distrito, descricao: F.descricao.trim() || null, vendedor: F.vendedor.trim() || name, attrs, photos: urls };
       const q = editId ? sb.from("listings").update(row).eq("id", editId).select("id").single() : sb.from("listings").insert(row).select("id").single();
