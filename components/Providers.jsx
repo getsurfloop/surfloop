@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
-import { tr, nAdsL, usedForL, locale } from "@/lib/i18n";
+import { tr, nAdsL, usedForL, locale, htmlLang } from "@/lib/i18n";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -19,7 +19,7 @@ export default function Providers({ children, initialLang = "pt" }){
   const setLang = useCallback(l => {
     setLangState(l);
     document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
-    document.documentElement.lang = l === "en" ? "en" : "pt-PT";
+    document.documentElement.lang = htmlLang(l);
     router.refresh();
   }, [router]);
   const t = useMemo(() => tr(lang), [lang]);

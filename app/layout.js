@@ -6,6 +6,7 @@ import SWRegister from "@/components/SWRegister";
 import Footer from "@/components/Footer";
 import Feedback from "@/components/Feedback";
 import { cookies, headers } from "next/headers";
+import { pickLang, htmlLang } from "@/lib/i18n";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
@@ -21,12 +22,10 @@ export const metadata = {
 export const viewport = { themeColor: "#04111B", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }){
-  // Sem escolha guardada: português para quem tem o browser em português, inglês para os outros.
-  const saved = (await cookies()).get("lang")?.value;
-  const al = ((await headers()).get("accept-language") || "pt").toLowerCase().trim();
-  const lang = saved === "en" || saved === "pt" ? saved : (al.startsWith("pt") || al === "" ? "pt" : "en");
+  // Sem escolha guardada: a língua do browser (PT, EN, ES ou FR); para as outras, inglês.
+  const lang = pickLang((await cookies()).get("lang")?.value, (await headers()).get("accept-language"));
   return (
-    <html lang={lang === "en" ? "en" : "pt-PT"}>
+    <html lang={htmlLang(lang)}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
