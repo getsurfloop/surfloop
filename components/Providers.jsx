@@ -15,6 +15,7 @@ export default function Providers({ children, initialLang = "pt" }){
   const [profile, setProfile] = useState(null);
   const [favs, setFavs] = useState(() => new Set());
   const [unread, setUnread] = useState(0);
+  const [incoming, setIncoming] = useState(null);
   const [lang, setLangState] = useState(initialLang);
   const setLang = useCallback(l => {
     setLangState(l);
@@ -46,7 +47,10 @@ export default function Providers({ children, initialLang = "pt" }){
     sb.from("favorites").select("listing_id").then(({ data }) => setFavs(new Set((data || []).map(r => r.listing_id))));
     loadUnread();
     const ch = sb.channel("inbox-" + user.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => loadUnread())
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, ({ eventType, new: n }) => {
+        loadUnread();
+        if (eventType === "INSERT" && n && n.sender_id !== user.id) setIncoming({ ...n, at: Date.now() });
+      })
       .subscribe();
     return () => { sb.removeChannel(ch); };
   }, [sb, user, loadUnread]);
@@ -69,5 +73,5 @@ export default function Providers({ children, initialLang = "pt" }){
 
   const name = profile?.name || user?.user_metadata?.name || (user?.email || "").split("@")[0];
 
-  return <Ctx.Provider value={{ lang, setLang, t, nAds, usedFor, loc, sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, setLang, t, nAds, usedFor, loc, sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread, incoming, setIncoming }}>{children}</Ctx.Provider>;
 }

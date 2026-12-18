@@ -7,6 +7,9 @@ import NeedLogin from "@/components/NeedLogin";
 export default function Page(){
   const { sb, user, ready, unread, t } = useApp();
   const [list, setList] = useState(null);
+  const [perm, setPerm] = useState("unsupported");
+  useEffect(() => { if (typeof window !== "undefined" && "Notification" in window) setPerm(Notification.permission); }, []);
+  async function askNotif(){ try { setPerm(await Notification.requestPermission()); } catch {} }
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -22,6 +25,7 @@ export default function Page(){
   if (ready && !user) return <NeedLogin title="Chat" text="Fala com quem vende ou com quem quer comprar o teu material." next="/chat" />;
   return (
     <div className="page"><h2>{t("Chat")}</h2>
+      {perm === "default" && <div className="notif-card"><p>{t("Queres um aviso no telemóvel ou no computador quando te mandam mensagem?")}</p><button type="button" className="btn btn-sea" onClick={askNotif}>{t("Ativar avisos")}</button></div>}
       <div className="list">
         {list === null ? <p className="hint">{t("A carregar…")}</p> : list.length ? list.map(c => (
           <Link key={c.id} className="row-item" href={`/chat/${c.id}`}>
