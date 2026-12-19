@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getListing } from "@/lib/data";
+import { getListing, getRating } from "@/lib/data";
 import { eur, CAT1 } from "@/lib/catalog";
 import Detail from "@/components/Detail";
 
@@ -18,5 +18,6 @@ export default async function Page({ params }){
   const { id } = await params;
   const it = await getListing(id);
   if (!it) notFound();
-  return <Detail it={it} />;
+  const rating = it.example ? null : await getRating(it.user_id);
+  return <Detail it={it} rating={rating} />;
 }

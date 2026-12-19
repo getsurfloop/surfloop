@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
-import { tr, nAdsL, usedForL, locale, htmlLang } from "@/lib/i18n";
+import { tr, nAdsL, nRatingsL, usedForL, locale, htmlLang } from "@/lib/i18n";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -25,6 +25,7 @@ export default function Providers({ children, initialLang = "pt" }){
   const t = useMemo(() => tr(lang), [lang]);
   const nAds = useCallback(n => nAdsL(n, lang), [lang]);
   const usedFor = useCallback(n => usedForL(n, lang), [lang]);
+  const nRatings = useCallback(n => nRatingsL(n, lang), [lang]);
   const loc = locale(lang);
 
   useEffect(() => {
@@ -69,5 +70,5 @@ export default function Providers({ children, initialLang = "pt" }){
 
   const name = profile?.name || user?.user_metadata?.name || (user?.email || "").split("@")[0];
 
-  return <Ctx.Provider value={{ lang, setLang, t, nAds, usedFor, loc, sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, setLang, t, nAds, nRatings, usedFor, loc, sb, user, ready, profile, setProfile, name, favs, toggleFav, requireLogin, unread, loadUnread }}>{children}</Ctx.Provider>;
 }

@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { art, attrPairs, placeOf } from "@/lib/catalog";
 import { Price, FavButton } from "./Card";
 import { useApp } from "./Providers";
+import { RatingLine } from "./Stars";
 
-export default function Detail({ it }){
+export default function Detail({ it, rating }){
   const { sb, user, requireLogin, t, usedFor } = useApp();
   const router = useRouter();
   const [pic, setPic] = useState(0);
@@ -105,7 +106,11 @@ export default function Detail({ it }){
       {!mine && (
         <div className="seller">
           <div className="avatar">{(it.vendedor || "?")[0].toUpperCase()}</div>
-          <div><strong>{it.vendedor || t("Vendedor")}</strong><br /><span className="hint">{t("Vende em")} {placeOf(it)}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span></div>
+          <div className="seller-info">
+            {it.example ? <strong>{it.vendedor || t("Vendedor")}</strong> : <Link className="seller-name" href={`/utilizador/${it.user_id}`}>{it.vendedor || t("Vendedor")}</Link>}
+            {!it.example && <RatingLine rating={rating} />}
+            <span className="hint">{t("Vende em")} {placeOf(it)}{it.distrito && it.distrito !== it.zona ? `, ${it.distrito}` : ""}</span>
+          </div>
           <button className="btn btn-sea" style={{ marginLeft: "auto" }} onClick={message} disabled={busy}>{t("Enviar mensagem")}</button>
         </div>
       )}
