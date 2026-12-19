@@ -568,3 +568,26 @@ a.btn,a.chip,a.row-item,a.plain{text-decoration:none}
 .editmsg{background:none;border:0;padding:0 0 0 8px;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.9}
 .bubble.editing{outline:2px dashed var(--sea);outline-offset:2px}
 .editbar{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-size:.85rem;color:var(--muted)}
+
+/* Avaliações (estrelas) */
+.stars{display:inline-flex;gap:2px;vertical-align:-2px}
+.stars svg path{fill:none;stroke:var(--wax);stroke-width:1.6;stroke-linejoin:round}
+.stars svg.on path{fill:var(--wax)}
+.stars.pick{gap:4px}
+.stars.pick button{background:none;border:0;padding:2px;cursor:pointer;line-height:0}
+.rating{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.92rem}
+.rating b{font-weight:700}
+.rating.none{color:var(--muted);font-size:.85rem}
+.seller-info{display:flex;flex-direction:column;gap:2px}
+.seller-name{color:var(--ink);font-weight:700;text-decoration:none}
+.seller-name:hover{color:var(--sea);text-decoration:underline}
+.userhead{margin-top:12px}
+.review .grow{display:flex;flex-direction:column;gap:4px}
+.review{cursor:default}
+.review-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-text{white-space:pre-wrap}
+.chathead a{color:inherit;text-decoration:none}
+.chathead a:hover strong{text-decoration:underline}
+.ratebtn{padding:6px 12px;font-size:.85rem;flex:none;color:var(--wax)}
+.ratebox{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.ratebox textarea{width:100%;resize:vertical}
