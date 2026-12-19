@@ -69,7 +69,7 @@ export default function SellForm(){
       const it = fromRow(data), a = data.attrs || {};
       const n = {
         ...EMPTY, cat: it.cat, titulo: it.titulo, marca: it.marca, modelo: it.modelo, preco: String(it.preco), estado: it.estado, anos: String(it.anos || ""),
-        zona: it.zona || "", distrito: it.distrito || "", bairro: it.bairro || "", descricao: it.desc, vendedor: it.vendedor, x: { ...a }
+        zona: it.zona || "", distrito: it.distrito || "", bairro: it.bairro || "", descricao: it.desc, vendedor: it.vendedor, x: { ...a, ...(a.fcost ? { fcost: it.fcost } : {}) }
       };
       if (it.cat === "prancha") Object.assign(n, { tipo: a.tipo || "Shortboard", materials: a.materials || [], ft: Math.floor(a.len / 12), inch: a.len % 12,
         wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "", qsis: a.qsis || "", qconf: a.qconf || "" });
