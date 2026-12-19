@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "./Providers";
 import PasswordInput from "./PasswordInput";
@@ -73,6 +74,7 @@ export default function AuthForm(){
         <p className="err">{t(err)}</p>
         {ok && <p className="okmsg">{t(ok)}</p>}
         <button type="submit" className="btn btn-sea" disabled={busy}>{t(busy ? "Um momento…" : mode === "login" ? "Entrar" : "Criar conta")}</button>
+        {mode === "signup" && <p className="hint legal-note">{t("Ao criar conta, confirmas que tens pelo menos 16 anos e aceitas os")} <Link href="/termos" target="_blank">{t("Termos de utilização")}</Link> {t("e a")} <Link href="/privacidade" target="_blank">{t("Política de privacidade")}</Link>.</p>}
         {mode === "login" && <button type="button" className="linkbtn" onClick={forgot}>{t("Esqueci-me da palavra-passe")}</button>}
       </form>
     </div>

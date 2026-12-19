@@ -4,9 +4,9 @@
   --bg:#04111B; --surface:#0A1C29; --surface2:#0E2434; --ink:#EAF4F6; --muted:#8CA5B2;
   --sea:#22D3D0; --sea2:#22D3D0; --wax:#F2C14E; --line:#1C3447; --land:#132B3C;
   --water:#071A26; --swell:#10293A; --onsea:#032027; --hot:#FF8A3D;
-  --display:"Archivo", "Arial Narrow", system-ui, sans-serif;
-  --body:"Archivo", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+  --display:var(--font-archivo), "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body:var(--font-archivo), "Archivo", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono:var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, monospace;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -402,6 +402,15 @@ footer{border-top:1px solid var(--line);margin-top:24px;padding:32px 0 48px;colo
 footer .wrap{display:flex;gap:24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 footer .logo{font-size:1.5rem}
 footer p{margin:0;max-width:52ch}
+footer .legal-links{display:flex;gap:16px;flex-wrap:wrap;width:100%}
+footer .legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+footer .legal-links a:hover{color:var(--ink)}
+.legal{max-width:760px}
+.legal h3{margin:28px 0 8px;font-size:1.15rem}
+.legal p{margin:0 0 12px;line-height:1.6;color:var(--ink)}
+.legal a{color:var(--sea)}
+.legal-note{font-size:.82rem;margin:4px 0 0}
+.legal-note a{color:var(--sea)}
 
 .tabbar{display:none}
 .mapfab{display:none!important}
