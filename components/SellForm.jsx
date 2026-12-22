@@ -1,9 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as C from "@/lib/catalog";
 import { fromRow } from "@/lib/catalog";
 import { useApp } from "./Providers";
+import AuthForm from "./AuthForm";
+import { shrink } from "@/lib/fotos";
+import { saveDraft, loadDraft, clearDraft } from "@/lib/rascunho";
 
 const { CATS, TIPOS, TAILS, MATS, FR16, TOWNS, DISTRITOS, NEWF, NEWLBL, tailSvg, brandsFor } = C;
 const NA = "Não se aplica";
@@ -28,20 +31,6 @@ const MAXPH = 8;
 
 // Fotos guardadas em dois tamanhos: grande (página do anúncio) e pequena (listas e miniaturas), para o site carregar depressa.
 const THUMB = 640;
-function shrink(file, max = 1600, quality = 0.82){
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(url);
-      cv.toBlob(b => b ? res(b) : rej(new Error("foto")), "image/jpeg", quality);
-    };
-    img.onerror = () => rej(new Error("Não consegui ler esta foto."));
-    img.src = url;
-  });
-}
 
 const EMPTY = { cat: "prancha", titulo: "", marca: "", modelo: "", preco: "", estado: "Usado", anos: "", zona: "", distrito: "", bairro: "", descricao: "", vendedor: "",
   tipo: "Shortboard", materials: ["Fibra (PU)"], ft: 5, inch: 10, wi: 19, wf: 0.25, ti: 2, tf: 0.4375, tail: "Squash", vol: "", qsis: "", qconf: "", x: {} };
@@ -53,14 +42,55 @@ export default function SellForm(){
   const [F, setF] = useState(EMPTY);
   const [GEO, setGEO] = useState(null);
   useEffect(() => { fetch("/freguesias.json").then(r => r.json()).then(setGEO).catch(() => setErr(T("Não consegui carregar a lista de concelhos. Recarrega a página."))); }, []);
-  const [photos, setPhotos] = useState([]); // {url, thumb?, file?}
+  const [photos, setPhotos] = useState([]); // {url, thumb?, file?, rot}
+  const [open, setOpen] = useState(!!editId); // o formulário só aparece depois das fotos (ou se a pessoa quiser seguir sem fotos)
+  const [restored, setRestored] = useState(false);
+  const [loaded, setLoaded] = useState(!!editId);
+  const [auth, setAuth] = useState(false);
+  const [over, setOver] = useState(false);
+  const [reading, setReading] = useState(false);
+  const done = useRef(false);
+  const dirty = useRef(false); // a pessoa já escreveu alguma coisa
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = p => setF(f => ({ ...f, ...p }));
-  const setX = (k, v) => setF(f => ({ ...f, x: { ...f.x, [k]: v } }));
+  const set = p => { dirty.current = true; setF(f => ({ ...f, ...p })); };
+  const setX = (k, v) => { dirty.current = true; setF(f => ({ ...f, x: { ...f.x, [k]: v } })); };
 
-  useEffect(() => { if (ready && !user) requireLogin("/anunciar" + (editId ? `?edit=${editId}` : "")); }, [ready, user]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (name && !F.vendedor && !editId) set({ vendedor: name }); }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (editId && ready && !user) requireLogin(`/anunciar?edit=${editId}`); }, [ready, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (name && !editId) setF(f => f.vendedor ? f : { ...f, vendedor: name }); }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Rascunho: recupera o que ficou a meio e vai guardando.
+  useEffect(() => {
+    if (editId) return;
+    let off = false;
+    loadDraft().then(d => {
+      if (off) return;
+      if (d) {
+        dirty.current = true;
+        setF(f => ({ ...EMPTY, ...d.F, vendedor: d.F.vendedor || f.vendedor }));
+        setPhotos(d.photos.map(p => ({ url: URL.createObjectURL(p.file), file: p.file, rot: p.rot || 0 })));
+        setOpen(true); setRestored(true);
+      }
+      setLoaded(true);
+    });
+    return () => { off = true; };
+  }, [editId]);
+  useEffect(() => {
+    if (editId || !loaded || (!photos.length && !dirty.current)) return;
+    const id = setTimeout(() => { if (!done.current) saveDraft({ F, photos: photos.map(p => ({ file: p.file, rot: p.rot })) }); }, 400);
+    return () => clearTimeout(id);
+  }, [F, photos, loaded, editId]);
+  async function restart(){
+    await clearDraft();
+    dirty.current = false;
+    setF({ ...EMPTY, vendedor: name || "" }); setPhotos([]); setOpen(false); setRestored(false); setErr("");
+  }
+  // Largar uma foto ao lado da caixa não pode abrir a foto e fechar o formulário.
+  useEffect(() => {
+    const stop = e => e.preventDefault();
+    window.addEventListener("dragover", stop); window.addEventListener("drop", stop);
+    return () => { window.removeEventListener("dragover", stop); window.removeEventListener("drop", stop); };
+  }, []);
 
   useEffect(() => {
     if (!editId || !sb || !user) return;
@@ -74,17 +104,28 @@ export default function SellForm(){
       if (it.cat === "prancha") Object.assign(n, { tipo: a.tipo || "Shortboard", materials: a.materials || [], ft: Math.floor(a.len / 12), inch: a.len % 12,
         wi: Math.floor(a.wid), wf: a.wid - Math.floor(a.wid), ti: Math.floor(a.thk), tf: a.thk - Math.floor(a.thk), tail: a.tail || "Squash", vol: a.vol ? String(a.vol) : "", qsis: a.qsis || "", qconf: a.qconf || "" });
       if (a.vol && it.cat === "sup") n.x.vol = String(a.vol);
-      setF(n); setPhotos((it.photos || []).map((url, i) => ({ url, thumb: (a.thumbs || [])[i] || null })));
+      setF(n); setPhotos((it.photos || []).map((url, i) => ({ url, thumb: (a.thumbs || [])[i] || null, rot: 0 })));
     });
   }, [editId, sb, user]);
 
   const brands = useMemo(() => [...new Set(brandsFor(F.cat, "all"))].sort((a, b) => a.localeCompare(b)), [F.cat]);
   const extra = F.cat === "acessorio" ? [...EXTRA.acessorio, ...(F.x.atipo === "Leashes" ? EXTRA.leash : []), ...(F.x.atipo === "Barbatanas (pés de pato)" ? EXTRA.barb : [])] : (EXTRA[F.cat] || []);
 
-  function addPhotos(files){
-    const add = [...files].filter(f => f.type.startsWith("image/")).slice(0, MAXPH - photos.length).map(file => ({ url: URL.createObjectURL(file), file }));
-    setPhotos(p => [...p, ...add]);
+  async function addPhotos(files){
+    const room = MAXPH - photos.length, list = [...files].filter(f => !f.type || f.type.startsWith("image/")).slice(0, room);
+    if (!list.length) return;
+    setErr(""); setReading(true); setOpen(true);
+    let bad = false;
+    for (const f of list) {
+      try { const file = await shrink(f); setPhotos(p => p.length < MAXPH ? [...p, { url: URL.createObjectURL(file), file, rot: 0 }] : p); }
+      catch { bad = true; }
+    }
+    setReading(false);
+    if (bad) setErr(T("Não consegui ler uma das fotos. Experimenta em JPG ou PNG."));
   }
+  const rotate = i => setPhotos(ps => ps.map((p, j) => j === i ? { ...p, rot: (p.rot + 90) % 360 } : p));
+  const cover = i => setPhotos(ps => [ps[i], ...ps.filter((_, j) => j !== i)]);
+
   function geo(){
     if (!navigator.geolocation) return setErr(T("Não foi possível obter a tua localização."));
     navigator.geolocation.getCurrentPosition(p => {
@@ -95,18 +136,19 @@ export default function SellForm(){
     }, () => setErr(T("Não foi possível obter a tua localização.")));
   }
 
-  async function submit(e){
-    e.preventDefault(); setErr("");
+  // Verifica os campos. Devolve a linha a guardar, ou null se faltar alguma coisa.
+  function check(){
+    const fail = m => { setErr(m); return null; };
     const titulo = F.titulo.trim(), preco = +F.preco;
-    if (titulo.length < 3) return setErr(T("Escreve um título para o anúncio."));
-    if (!(preco > 0)) return setErr(T("Indica o preço em euros."));
+    if (titulo.length < 3) return fail(T("Escreve um título para o anúncio."));
+    if (!(preco > 0)) return fail(T("Indica o preço em euros."));
     const zona = F.zona, bairro = F.bairro, conc = GEO && GEO[zona];
     const fr = conc && conc.f.find(x => x[0] === bairro);
-    if (!conc || !fr) return setErr(T("Escolhe o concelho e a freguesia."));
+    if (!conc || !fr) return fail(T("Escolhe o concelho e a freguesia."));
     const distrito = conc.d;
     let attrs = {};
     if (F.cat === "prancha") {
-      if (!F.materials.length) return setErr(T("Escolhe pelo menos um material."));
+      if (!F.materials.length) return fail(T("Escolhe pelo menos um material."));
       attrs = { tipo: F.tipo, len: +F.ft * 12 + +F.inch, wid: +F.wi + +F.wf, thk: +F.ti + +F.tf, tail: F.tail, materials: F.materials, ...(F.vol ? { vol: +F.vol } : {}), ...(F.qsis ? { qsis: F.qsis } : {}), ...(F.qconf ? { qconf: F.qconf } : {}) };
     } else {
       extra.forEach(([k, , o]) => {
@@ -116,6 +158,25 @@ export default function SellForm(){
       });
     }
     attrs.bairro = bairro; attrs.lon = fr[1]; attrs.lat = fr[2];
+    return { cat: F.cat, titulo, preco, marca: F.marca.trim() || null, modelo: F.modelo.trim() || null, estado: F.estado, anos: F.estado === "Novo" ? 0 : (+F.anos || 0),
+      zona, distrito, descricao: F.descricao.trim() || null, vendedor: F.vendedor.trim() || null, attrs };
+  }
+
+  async function submit(e){
+    e.preventDefault(); setErr("");
+    if (!check()) return;
+    if (!sb) return setErr(T("O site ainda não está ligado à base de dados."));
+    setBusy(true);
+    const u = user || (await sb.auth.getUser()).data.user;
+    if (u) return publish(u);
+    // Sem conta: só agora, com o anúncio pronto, é que a pedimos.
+    setBusy(false); setAuth(true);
+  }
+
+  async function publish(u){
+    const row = check(); setAuth(false);
+    if (!row) return setBusy(false);
+    const { attrs } = row;
     setBusy(true);
     try {
       const stamp = Date.now();
@@ -126,32 +187,57 @@ export default function SellForm(){
       };
       // Envia as fotos todas ao mesmo tempo. Fotos antigas sem versão pequena ganham uma agora.
       const done = await Promise.all(photos.map(async (p, i) => {
-        const base = `${user.id}/${stamp}-${i}`;
-        if (!p.file) {
+        const base = `${u.id}/${stamp}-${i}`;
+        if (!p.file && !p.rot) {
           if (p.thumb) return [p.url, p.thumb];
           try { const src = await fetch(p.url).then(r => { if (!r.ok) throw 0; return r.blob(); }); return [p.url, await up(await shrink(src, THUMB, 0.75), `${base}-s.jpg`)]; }
           catch { return [p.url, null]; }
         }
-        const [big, small] = await Promise.all([shrink(p.file), shrink(p.file, THUMB, 0.75)]);
+        const src = p.file || await fetch(p.url).then(r => { if (!r.ok) throw new Error(T("Não consegui ler esta foto.")); return r.blob(); });
+        const [big, small] = await Promise.all([p.rot ? shrink(src, 1600, 0.85, p.rot) : src, shrink(src, THUMB, 0.75, p.rot)]);
         return Promise.all([up(big, `${base}.jpg`), up(small, `${base}-s.jpg`)]);
       }));
       const urls = done.map(d => d[0]);
       if (done.some(d => d[1])) attrs.thumbs = done.map(d => d[1] || d[0]);
-      const row = { cat: F.cat, titulo, preco, marca: F.marca.trim() || null, modelo: F.modelo.trim() || null, estado: F.estado, anos: F.estado === "Novo" ? 0 : (+F.anos || 0),
-        zona, distrito, descricao: F.descricao.trim() || null, vendedor: F.vendedor.trim() || name, attrs, photos: urls };
+      row.photos = urls;
+      row.vendedor ||= u.user_metadata?.name || (u.email || "").split("@")[0];
       const q = editId ? sb.from("listings").update(row).eq("id", editId).select("id").single() : sb.from("listings").insert(row).select("id").single();
       const { data, error } = await q;
       if (error) throw new Error(error.message);
-      router.push(`/anuncio/${data.id}`); router.refresh();
+      if (!editId) { done.current = true; await clearDraft(); }
+      router.push(`/anuncio/${data.id}?${editId ? "guardado" : "publicado"}=1`); router.refresh();
     } catch (ex) { setErr(ex.message || T("Algo correu mal. Tenta outra vez.")); setBusy(false); }
   }
 
-  if (!user) return <div className="formpage"><p className="hint">{T("A abrir…")}</p></div>;
+  if (!loaded || (editId && !user)) return <div className="formpage"><p className="hint">{T("A abrir…")}</p></div>;
+  const photoBox = (
+    <div className="field full">{T(photos.length ? "Fotos (até 8, a primeira é a capa)" : "Fotos")}
+      <div className={"dropbox" + (over ? " over" : "")} onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={e => { e.preventDefault(); setOver(false); addPhotos(e.dataTransfer.files); }}>
+        {photos.length > 0 && <div className="photos-pick">
+          {photos.map((p, i) => <div key={p.url} className="ph">
+            <img src={p.url} alt="" style={{ transform: `rotate(${p.rot}deg)` }} />
+            <button type="button" className="rm" aria-label={T("Tirar foto")} title={T("Tirar foto")} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>×</button>
+            <button type="button" className="rt" aria-label={T("Rodar foto")} title={T("Rodar foto")} onClick={() => rotate(i)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></button>
+            {i === 0 ? <span className="cv">{T("Capa")}</span> : <button type="button" className="cv" onClick={() => cover(i)}>{T("Pôr como capa")}</button>}
+          </div>)}
+        </div>}
+        {photos.length < MAXPH && <label className={"add" + (photos.length ? " more" : "")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <strong>{T(reading ? "A preparar as fotos…" : photos.length ? "Juntar mais fotos" : "Escolhe as fotos ou arrasta-as para aqui")}</strong>
+          {!photos.length && <span className="hint">{T("Até 8 fotos. A primeira é a capa, e podes trocá-la.")}</span>}
+          <input type="file" accept="image/*" multiple className="sr" disabled={reading} onChange={e => { addPhotos([...e.target.files]); e.target.value = ""; }} />
+        </label>}
+      </div>
+    </div>
+  );
   return (
     <div className="formpage">
       <form onSubmit={submit} noValidate>
         <h2 className="dlg" style={{ padding: 0 }}><span style={{ fontFamily: "var(--display)", fontStretch: "62%", fontWeight: 900, textTransform: "uppercase", fontSize: "2.4rem" }}>{T(editId ? "Editar anúncio" : "Novo anúncio")}</span></h2>
-        <div className="grid2">
+        {restored && <p className="note">{T("Recuperámos o anúncio que tinhas começado.")} <button type="button" className="linkbtn" onClick={restart}>{T("Começar de novo")}</button></p>}
+        {photoBox}
+        {!open && <button type="button" className="linkbtn" onClick={() => setOpen(true)}>{T("Continuar sem fotos")}</button>}
+        {open && <><div className="grid2">
           <label className="field full">{T("O que vendes?")}<select value={F.cat} onChange={e => set({ cat: e.target.value, x: {} })}>{Object.entries(CATS).map(([v, l]) => <option key={v} value={v} translate="no">{T(l)}</option>)}</select></label>
           <label className="field full">{T("Título")}<input type="text" value={F.titulo} maxLength={120} onChange={e => set({ titulo: e.target.value })} placeholder={T("Ex.: Shortboard Pyzel Ghost 5'10")} /></label>
           <label className="field">{T("Marca")}<input type="text" value={F.marca} onChange={e => set({ marca: e.target.value })} placeholder={T("Ex.: Pyzel")} list="brandList" autoComplete="off" /><datalist id="brandList">{brands.map(b => <option key={b} value={b} />)}</datalist></label>
@@ -197,17 +283,16 @@ export default function SellForm(){
             <span className="hint">{T("No mapa aparece só a freguesia, nunca a morada.")}</span>
           </label>
           <label className="field full">{T("Descrição")}<textarea rows={4} maxLength={4000} value={F.descricao} onChange={e => set({ descricao: e.target.value })} placeholder={T("Estado, reparações, porque vendes…")} /></label>
-          <div className="field full">{T("Fotos (até 8, a primeira é a capa)")}
-            <div className="photos-pick">
-              {photos.map((p, i) => <div key={p.url} className="ph"><img src={p.url} alt="" /><button type="button" aria-label={T("Tirar foto")} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>×</button></div>)}
-              {photos.length < MAXPH && <label className="add">+<input type="file" accept="image/*" multiple hidden onChange={e => { addPhotos(e.target.files); e.target.value = ""; }} /></label>}
-            </div>
-          </div>
           <label className="field full">{T("O teu nome")}<input type="text" value={F.vendedor} onChange={e => set({ vendedor: e.target.value })} placeholder={T("Nome que aparece no anúncio")} /></label>
         </div>
         <p className="err">{err}</p>
-        <div className="actions"><button type="button" className="btn btn-ghost" onClick={() => router.back()}>{T("Cancelar")}</button><button type="submit" className="btn btn-sea" disabled={busy}>{T(busy ? "A publicar…" : editId ? "Guardar alterações" : "Publicar anúncio")}</button></div>
+        <div className="actions"><button type="button" className="btn btn-ghost" onClick={() => router.back()}>{T("Cancelar")}</button><button type="submit" className="btn btn-sea" disabled={busy || reading || !GEO}>{T(busy ? "A publicar…" : editId ? "Guardar alterações" : "Publicar anúncio")}</button></div></>}
       </form>
+      {auth && <div className="dlg-wrap" onMouseDown={e => { if (e.target === e.currentTarget) setAuth(false); }}>
+        <div className="sheet authsheet" role="dialog" aria-modal="true" aria-label={T("Último passo")}>
+          <AuthForm embedded nome={F.vendedor} next="/anunciar" onDone={u => { setBusy(true); publish(u); }} onCancel={() => setAuth(false)} />
+        </div>
+      </div>}
     </div>
   );
 }
