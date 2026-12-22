@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { art, attrPairs, placeOf } from "@/lib/catalog";
 import { Price, FavButton } from "./Card";
 import { useApp } from "./Providers";
@@ -10,6 +10,7 @@ import { RatingLine } from "./Stars";
 export default function Detail({ it, rating }){
   const { sb, user, requireLogin, t, usedFor } = useApp();
   const router = useRouter();
+  const params = useSearchParams();
   const [pic, setPic] = useState(0);
   const [big, setBig] = useState(false);
   const photos = it.photos || [];
@@ -48,7 +49,7 @@ export default function Detail({ it, rating }){
     router.push(`/chat/${conv.id}`);
   }
   async function share(){
-    const url = window.location.href, text = `${it.titulo} no Surfloop`;
+    const url = window.location.origin + window.location.pathname, text = `${it.titulo} no Surfloop`;
     if (navigator.share) { try { await navigator.share({ title: text, url }); } catch {} }
     else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
   }
@@ -72,6 +73,18 @@ export default function Detail({ it, rating }){
   return (
     <div className="detail">
       <Link className="back" href="/">{t("‹ Voltar aos anúncios")}</Link>
+      {mine && params.get("publicado") && it.status === "ativo" && (
+        <div className="published" role="status">
+          <strong>{t("O teu anúncio está publicado!")}</strong>
+          <span>{t("Já está visível para toda a gente, sem esperar por aprovação. Encontras sempre os teus anúncios no Menu.")}</span>
+          <div className="mine-actions">
+            <button type="button" className="btn btn-sea" onClick={share}>{t("Partilhar")}</button>
+            <Link className="btn btn-ghost" href="/#browse">{t("Ver na lista de anúncios")}</Link>
+            <Link className="btn btn-ghost" href="/menu">{t("Os meus anúncios")}</Link>
+          </div>
+        </div>
+      )}
+      {mine && params.get("guardado") && <div className="published" role="status"><strong>{t("Alterações guardadas.")}</strong></div>}
       <div className="top">
         <div><h1>{it.titulo}</h1><span className="price"><Price it={it} /></span>{it.status === "vendido" && <span className="tag" style={{ position: "static", marginLeft: 10 }}>{t("Vendido")}</span>}</div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -116,7 +129,7 @@ export default function Detail({ it, rating }){
       )}
       {mine && (
         <div className="profile" style={{ flexDirection: "column", alignItems: "stretch" }}>
-          <strong>{t("O teu anúncio")}</strong>
+          <strong>{t("O teu anúncio")} · {t(it.status === "ativo" ? "À venda" : "Vendido")}</strong>
           <div className="mine-actions" style={{ alignItems: "end" }}>
             <label className="field" style={{ textTransform: "none", letterSpacing: 0 }}>{t("Preço (€)")}<input type="number" min="1" value={price} onChange={e => setPrice(e.target.value)} style={{ width: 120 }} /></label>
             <button className="btn btn-sea" disabled={busy || !(+price > 0) || +price === it.preco} onClick={() => update({ preco: +price })}>{t("Mudar preço")}</button>
