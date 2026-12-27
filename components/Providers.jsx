@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase/client";
 import { tr, nAdsL, nRatingsL, usedForL, locale, htmlLang } from "@/lib/i18n";
 
 const Ctx = createContext(null);
+// Marca, neste dispositivo, que já aqui entrou alguém com conta.
+export const KNOWN = "sl_conta";
 export const useApp = () => useContext(Ctx);
 
 export default function Providers({ children, initialLang = "pt" }){
@@ -31,7 +33,15 @@ export default function Providers({ children, initialLang = "pt" }){
   useEffect(() => {
     if (!sb) return;
     sb.auth.getUser().then(({ data }) => { setUser(data.user || null); setReady(true); });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => { setUser(session?.user || null); setReady(true); });
+    let last = null;
+    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => {
+      setUser(session?.user || null); setReady(true);
+      if (!session || session.access_token === last) return;
+      last = session.access_token;
+      try { localStorage.setItem(KNOWN, "1"); } catch {}
+      // Prolonga a sessão, para não ser preciso voltar a entrar (ver app/api/sessao).
+      fetch("/api/sessao", { method: "POST" }).catch(() => {});
+    });
     return () => sub.subscription.unsubscribe();
   }, [sb]);
 

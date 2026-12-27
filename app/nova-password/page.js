@@ -13,7 +13,8 @@ export default function Page(){
     if (pass.length < 6) return setErr("A palavra-passe tem de ter pelo menos 6 caracteres.");
     const { error } = await sb.auth.updateUser({ password: pass });
     if (error) return setErr(error.message);
-    router.push("/menu");
+    const next = new URLSearchParams(location.search).get("next");
+    router.push(next === "/anunciar" ? next : "/menu");
   }
   return (
     <div className="authbox"><form className="dlg" style={{ padding: 0 }} onSubmit={save}>

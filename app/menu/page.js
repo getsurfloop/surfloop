@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/components/Providers";
 import NeedLogin from "@/components/NeedLogin";
+import { clearDraft } from "@/lib/rascunho";
 import { eur, fromRow } from "@/lib/catalog";
 
 export default function Page(){
@@ -22,7 +23,10 @@ export default function Page(){
     const { data, error } = await sb.from("profiles").update({ name: nm.trim() }).eq("id", user.id).select().single();
     if (!error) { setProfile(data); setMsg(t("Nome guardado.")); setTimeout(() => setMsg(""), 2000); }
   }
-  async function logout(){ await sb.auth.signOut(); router.push("/"); router.refresh(); }
+  async function logout(){
+    await sb.auth.signOut({ scope: "local" }); // sai só neste dispositivo
+    await clearDraft(); router.push("/"); router.refresh();
+  }
   return (
     <div className="page"><h2>{t("Menu")}</h2>
       <div className="profile">
