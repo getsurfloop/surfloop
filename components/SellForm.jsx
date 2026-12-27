@@ -49,7 +49,7 @@ export default function SellForm(){
   const [auth, setAuth] = useState(false);
   const [over, setOver] = useState(false);
   const [reading, setReading] = useState(false);
-  const done = useRef(false);
+  const published = useRef(false); // depois de publicar, o rascunho não volta a ser gravado
   const dirty = useRef(false); // a pessoa já escreveu alguma coisa
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,7 +77,7 @@ export default function SellForm(){
   }, [editId]);
   useEffect(() => {
     if (editId || !loaded || (!photos.length && !dirty.current)) return;
-    const id = setTimeout(() => { if (!done.current) saveDraft({ F, photos: photos.map(p => ({ file: p.file, rot: p.rot })) }); }, 400);
+    const id = setTimeout(() => { if (!published.current) saveDraft({ F, photos: photos.map(p => ({ file: p.file, rot: p.rot })) }); }, 400);
     return () => clearTimeout(id);
   }, [F, photos, loaded, editId]);
   async function restart(){
@@ -204,7 +204,7 @@ export default function SellForm(){
       const q = editId ? sb.from("listings").update(row).eq("id", editId).select("id").single() : sb.from("listings").insert(row).select("id").single();
       const { data, error } = await q;
       if (error) throw new Error(error.message);
-      if (!editId) { done.current = true; await clearDraft(); }
+      if (!editId) { published.current = true; await clearDraft(); }
       router.push(`/anuncio/${data.id}?${editId ? "guardado" : "publicado"}=1`); router.refresh();
     } catch (ex) { setErr(ex.message || T("Algo correu mal. Tenta outra vez.")); setBusy(false); }
   }
